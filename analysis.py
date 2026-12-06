@@ -257,31 +257,39 @@ def plot_group_rates(rates, destination):
 
 
 def plot_pca_summary(correlation, pca, destination):
-    paper, ink, teal = "#f6f6f0", "#172c35", "#176e67"
-    figure = plt.figure(figsize=(12, 5.5), facecolor=paper)
-    figure.text(0.07, 0.87, "Three health measures, one PCA score",
+    paper, ink = "#f6f6f0", "#172c35"
+    figure = plt.figure(figsize=(12, 6.6), facecolor=paper)
+    figure.text(0.07, 0.89, "Three health measures, one PCA score",
                 size=25, weight="bold", color=ink)
-    figure.text(0.07, 0.72, "Pairwise correlations", size=17, weight="bold", color=ink)
-    figure.text(0.58, 0.72, "PC1 loadings", size=17, weight="bold", color=ink)
-    pairs = [
-        ("General health · Mental health days", "general", "mental"),
-        ("General health · Physical health days", "general", "physical"),
-        ("Mental health days · Physical health days", "mental", "physical"),
-    ]
-    for y, (label, first, second) in zip((0.60, 0.50, 0.40), pairs):
-        figure.text(0.07, y, label, size=13, color=ink)
-        figure.text(0.48, y, f"{correlation.at[first, second]:.2f}",
-                    size=15, weight="bold", color=teal, ha="right")
-    for y, key in zip((0.60, 0.50, 0.40), HEALTH):
-        figure.text(0.58, y, NAMES[key], size=13, color=ink)
+    figure.text(0.17, 0.76, "Pairwise correlations", size=17, weight="bold", color=ink)
+    figure.text(0.59, 0.76, "PC1 loadings", size=17, weight="bold", color=ink)
+
+    matrix = figure.add_axes((0.17, 0.32, 0.23, 0.42), frameon=False)
+    matrix.imshow(np.where(np.eye(3, dtype=bool)[..., None],
+                           [0.09, 0.43, 0.40], [0.90, 0.91, 0.92]))
+    labels = ["General health", "Poor mental\nhealth days", "Poor physical\nhealth days"]
+    matrix.set_xticks(range(3), labels, fontsize=9)
+    matrix.set_yticks(range(3), labels, fontsize=9)
+    matrix.tick_params(length=0, pad=8, labelcolor=ink)
+    for edge in (0.5, 1.5):
+        matrix.axvline(edge, color=paper, lw=1.5)
+        matrix.axhline(edge, color=paper, lw=1.5)
+    for row, first in enumerate(HEALTH):
+        for column, second in enumerate(HEALTH):
+            matrix.text(column, row, f"{correlation.at[first, second]:.2f}",
+                        ha="center", va="center", size=15, weight="bold",
+                        color="white" if row == column else ink)
+
+    for y, key in zip((0.65, 0.52, 0.39), HEALTH):
+        figure.text(0.59, y, NAMES[key], size=13, color=ink)
         figure.text(0.93, y, f"{pca['pc1_loadings'][key]:.2f}",
-                    size=15, weight="bold", color=teal, ha="right")
-    figure.add_artist(plt.Line2D((0.07, 0.93), (0.32, 0.32), color="#cbdad1", lw=1.2))
-    figure.text(0.07, 0.15, f"{pca['explained_variance'][0]:.1%}",
-                size=39, weight="bold", color=teal)
-    figure.text(0.28, 0.188, "Variance explained by PC1", size=18, weight="bold", color=ink)
-    figure.text(0.28, 0.125, "First component variance ÷ total variance of the three standardized inputs",
-                size=12, color=ink)
+                    size=15, weight="bold", color=ink, ha="right")
+    figure.add_artist(plt.Line2D((0.07, 0.93), (0.22, 0.22), color="#cbd1d4", lw=1.2))
+    figure.text(0.07, 0.09, f"{pca['explained_variance'][0]:.1%}",
+                size=37, weight="bold", color=ink)
+    figure.text(0.29, 0.135, "Variance explained by PC1", size=17, weight="bold", color=ink)
+    figure.text(0.29, 0.085, "First component variance ÷ total variance of the three standardized inputs",
+                size=11, color=ink)
     figure.savefig(destination / "pca_health_preview.png", dpi=150, facecolor=paper)
     plt.close(figure)
 
