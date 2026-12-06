@@ -34,6 +34,15 @@ def text(slide, value, x, y, width, height, size=20, color=INK, bold=False):
     return box
 
 
+def code_panel(slide, code, x, y, width, height):
+    box = text(slide, code, x, y, width, height, 17)
+    box.fill.solid()
+    box.fill.fore_color.rgb = RGBColor.from_string("EAF0F7")
+    for paragraph in box.text_frame.paragraphs:
+        paragraph.font.name = "Consolas"
+        paragraph.space_after = Pt(3)
+
+
 def slide_for(deck, section, title):
     slide = deck.slides.add_slide(deck.slide_layouts[6])
     slide.background.fill.solid()
@@ -151,7 +160,7 @@ def build():
          0.73, 6.14, 11.8, 0.55, 18, MUTED)
 
     correlation = pd.read_csv(RESULTS / "health_correlations.csv", index_col=0)
-    slide = slide_for(deck, "Principal component analysis", "How the three health measures relate")
+    slide = slide_for(deck, "Principal component analysis", "Do the three health measures move together?")
     pairs = [
         ("General health and poor mental health days", "general", "mental"),
         ("General health and poor physical health days", "general", "physical"),
@@ -160,30 +169,54 @@ def build():
     rows = [("Pair of measures", "Pearson r")] + [
         (caption, f"{correlation.at[first, second]:.2f}") for caption, first, second in pairs
     ]
-    appendix_table(slide, rows, 0.75, 2.03, [7.75, 2.0], row_height=0.45, font_size=19)
-    text(slide, "Standardize each measure: z = (x − sample mean) / sample SD", 0.75, 4.18, 11.8, 0.55, 21, TEAL)
-    text(slide, "Pearson correlation: rₓᵧ = Σᵢ (zₓᵢ × zᵧᵢ) / (n − 1)", 0.75, 4.91, 11.8, 0.55, 21, TEAL)
-    text(slide, "For each person, multiply their two standardized values, then sum across people and divide by n − 1. Higher input values indicate poorer health.", 0.75, 5.71, 11.8, 0.92, 18, MUTED)
+    appendix_table(slide, rows, 0.75, 1.98, [4.55, 0.9], row_height=0.63, font_size=15)
+    text(slide, "Standardize each input\n z = (x − sample mean) / sample SD",
+         6.55, 1.97, 5.95, 0.92, 19, TEAL)
+    text(slide, "Pearson rₓᵧ = Σᵢ (zₓᵢ × zᵧᵢ) / (n − 1)", 6.55, 3.06, 5.95, 0.59, 19, TEAL)
+    code_panel(slide, "X = data[HEALTH]\nZ = (X - X.mean()) / X.std(ddof=1)\nR = Z.corr().to_numpy()",
+               6.55, 3.83, 5.95, 1.3)
+    text(slide, "All three pairs are positively correlated. For example, people reporting more poor mental health days also tend to rate their general health worse (r = 0.27).",
+         0.75, 5.51, 11.78, 1.0, 19, MUTED)
 
     slide = slide_for(deck, "Principal component analysis", "How one person’s health score is calculated")
     weights = pca["pc1_weights"]
     loadings = pca["pc1_loadings"]
-    text(slide, "PCA finds the combination of the three standardized inputs with the largest variance. The first eigenvector of the correlation matrix gives its weights.", 0.75, 1.98, 11.8, 1.03, 21)
-    equation = (f"PC1 = {weights['general']:.3f} × general z + {weights['mental']:.3f} × mental z"
+    text(slide, "PCA takes the eigenvector w for the largest eigenvalue λ₁ of the correlation matrix R.",
+         0.75, 1.95, 11.8, 0.62, 20)
+    text(slide, "R w = λ₁ w     •     Scoreᵢ = zᵢ · w", 0.75, 2.7, 11.8, 0.58, 21, TEAL)
+    equation = (f"Score = {weights['general']:.3f} × general z + {weights['mental']:.3f} × mental z"
                 f" + {weights['physical']:.3f} × physical z")
-    text(slide, equation, 0.75, 3.12, 11.8, 0.63, 23, TEAL, True)
-    text(slide, f"Example: general z = 0, mental z = 1, physical z = 0. The score is {weights['mental']:.3f}.", 0.75, 3.99, 11.8, 0.82, 20)
-    text(slide, f"The loadings are correlations of each input with the resulting score: general {loadings['general']:.2f}, mental {loadings['mental']:.2f}, physical {loadings['physical']:.2f}.", 0.75, 4.92, 11.8, 0.96, 20)
-    text(slide, "All three weights are positive, so a worse value on any one measure raises the score when the other two are fixed.", 0.75, 6.05, 11.8, 0.78, 17, MUTED)
+    text(slide, equation, 0.75, 3.31, 11.8, 0.63, 22, TEAL, True)
+    code_panel(slide, "eig, vec = np.linalg.eigh(R)\nw = vec[:, -1]\nif w.sum() < 0:\n    w = -w\nscore = Z @ w",
+               0.75, 4.04, 7.15, 2.45)
+    text(slide, f"Example\nAt (0, 1, 0), only the mental-health term contributes.\nScore = {weights['mental']:.3f}.",
+         8.17, 4.18, 4.42, 1.83, 19)
+    text(slide, "Higher scores indicate poorer self-rated health.", 8.17, 6.22, 4.42, 0.54, 14, MUTED)
 
-    slide = slide_for(deck, "Principal component analysis", "What the 57.8% measures")
+    slide = slide_for(deck, "Principal component analysis", "How closely each measure tracks the score")
     variances = [3 * share for share in pca["explained_variance"]]
-    text(slide, "Each standardized input has variance 1. The total variance across the three inputs is 3.", 0.75, 2.03, 11.8, 0.77, 22)
-    text(slide, f"The PCA variances (eigenvalues) are {variances[0]:.3f}, {variances[1]:.3f}, and {variances[2]:.3f}.", 0.75, 2.99, 11.8, 0.67, 21)
-    text(slide, f"PC1 share = {variances[0]:.3f} ÷ 3 = {pca['explained_variance'][0]:.1%}", 0.75, 3.89, 11.8, 0.8, 27, TEAL, True)
-    text(slide, "One score captures this share of the variation across people in the three health measures. The other two components account for the rest.", 0.75, 4.81, 11.8, 1.02, 20)
+    rows = [("Original health measure", "PC1 loading")] + [
+        (NAMES[key], f"{loadings[key]:.2f}") for key in ("general", "mental", "physical")
+    ]
+    appendix_table(slide, rows, 0.75, 2.0, [4.35, 1.3], row_height=0.56, font_size=16)
+    text(slide, "Each loading is the correlation between one standardized input and the resulting PC1 score.",
+         6.72, 2.0, 5.85, 0.97, 19)
+    text(slide, "Loadingⱼ = corr(zⱼ, score) = wⱼ × √λ₁", 6.72, 3.22, 5.85, 0.65, 19, TEAL)
+    code_panel(slide, "loadings = w * np.sqrt(eig[-1])", 6.72, 4.08, 5.85, 0.6)
+    text(slide, f"Example: physical health loading = {weights['physical']:.3f} × √{variances[0]:.3f} ≈ {loadings['physical']:.2f}.",
+         0.75, 5.34, 11.8, 0.72, 21, MUTED)
+
+    slide = slide_for(deck, "Principal component analysis", f"What the {pca['explained_variance'][0]:.1%} measures")
+    text(slide, "The three standardized inputs each have variance 1. Their total variance is 3.",
+         0.75, 1.99, 11.8, 0.71, 22)
+    text(slide, f"PC1 variance = λ₁ = {variances[0]:.3f}", 0.75, 2.84, 11.8, 0.62, 22)
+    text(slide, f"Variance explained = λ₁ / Σλ = {variances[0]:.3f} ÷ 3 ≈ {pca['explained_variance'][0]:.1%}",
+         0.75, 3.62, 11.8, 0.71, 24, TEAL, True)
+    code_panel(slide, "share = eig[-1] / eig.sum()", 0.75, 4.52, 7.2, 0.64)
+    text(slide, "One score captures a little over half of the variation across people in the three health measures.",
+         0.75, 5.35, 11.8, 0.84, 19)
     text(slide, f"KMO = {pca['kmo']:.3f}. Bartlett χ²({pca['bartlett_df']}) = {pca['bartlett_chi2']:,.1f}, p {pca['bartlett_p']}. "
-         "Bartlett tests whether all three pairwise correlations are zero.", 0.75, 6.05, 11.8, 0.79, 17, MUTED)
+         "Bartlett tests whether all three pairwise correlations are zero.", 0.75, 6.26, 11.8, 0.57, 15, MUTED)
 
     slide = slide_for(deck, "Principal component analysis", "PCA results")
     picture(slide, "pca_health_preview.png", 1.33, 1.77, 9.4)
