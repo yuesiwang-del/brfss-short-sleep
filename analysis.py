@@ -257,7 +257,7 @@ def plot_group_rates(rates, destination):
 
 
 def plot_pca_summary(correlation, pca, destination):
-    paper, ink = "#f6f6f0", "#172c35"
+    paper, ink, accent = "#f6f6f0", "#172c35", "#a24b24"
     figure = plt.figure(figsize=(12, 6.6), facecolor=paper)
     figure.text(0.07, 0.89, "Three health measures, one PCA score",
                 size=25, weight="bold", color=ink)
@@ -283,10 +283,10 @@ def plot_pca_summary(correlation, pca, destination):
     for y, key in zip((0.65, 0.52, 0.39), HEALTH):
         figure.text(0.59, y, NAMES[key], size=13, color=ink)
         figure.text(0.93, y, f"{pca['pc1_loadings'][key]:.2f}",
-                    size=15, weight="bold", color=ink, ha="right")
+                    size=15, weight="bold", color=accent, ha="right")
     figure.add_artist(plt.Line2D((0.07, 0.93), (0.22, 0.22), color="#cbd1d4", lw=1.2))
     figure.text(0.07, 0.09, f"{pca['explained_variance'][0]:.1%}",
-                size=37, weight="bold", color=ink)
+                size=37, weight="bold", color=accent)
     figure.text(0.29, 0.135, "Variance explained by PC1", size=17, weight="bold", color=ink)
     figure.text(0.29, 0.085, "First component variance ÷ total variance of the three standardized inputs",
                 size=11, color=ink)
