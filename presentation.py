@@ -8,7 +8,7 @@ from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.util import Inches, Pt
 
-from analysis import NAMES
+from analysis import CATEGORIES, NAMES
 
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
@@ -90,6 +90,40 @@ def appendix_table(slide, rows, x, y, widths, row_height=0.34, font_size=11):
                 paragraph.font.color.rgb = WHITE if row_index == 0 else INK
 
 
+def coefficient_appendix(deck, coefficients):
+    categories = {"children": ["0", "1", "2", "3+"], **CATEGORIES}
+    modeled_categories = {}
+    for term in coefficients.index:
+        if term.startswith("C("):
+            field, _, category = term[2:].partition(")[T.")
+            modeled_categories.setdefault(field, set()).add(category[:-1])
+    reference = {
+        field: next(iter(set(categories[field]) - included))
+        for field, included in modeled_categories.items()
+    }
+    rows = []
+    for term, row in coefficients.iterrows():
+        if term == "Intercept":
+            factor, level, baseline = "Intercept", "Baseline log-odds", "—"
+        elif term.startswith("C("):
+            field, _, level = term[2:].partition(")[T.")
+            factor, level, baseline = NAMES[field], level[:-1], reference[field]
+        else:
+            factor, level, baseline = NAMES[term], "Per 1-unit increase", "—"
+        rows.append((factor, level, baseline, f"{row.coefficient:+.3f}", f"{row.odds_ratio:.3f}"))
+
+    for start in range(0, len(rows), 13):
+        end = min(start + 13, len(rows))
+        slide = slide_for(deck, "Regression appendix", "Main model coefficient estimates")
+        text(slide, f"Terms {start+1}–{end} of {len(rows)}. The reference column gives the baseline category.",
+             0.72, 1.89, 11.85, 0.4, 16, MUTED)
+        table_rows = [("Factor", "Term or comparison level", "Reference category", "Coefficient", "exp(β)")]
+        table_rows += rows[start:end]
+        appendix_table(slide, table_rows, 0.72, 2.43, [2.5, 3.36, 3.64, 1.22, 1.1], row_height=0.29)
+        text(slide, "exp(β) is the odds ratio for a comparison term. For the intercept it is the baseline odds.",
+             0.72, 6.58, 11.8, 0.35, 12, MUTED)
+
+
 def group_appendix(deck, rates):
     slide = slide_for(deck, "Descriptive appendix", "Sleep duration by reported hour")
     picture(slide, "sleep_distribution.png", 0.64, 2.15, 6.28)
@@ -121,6 +155,7 @@ def build():
     pca = summary["pca"]
     rates = pd.read_csv(RESULTS / "sample_group_rates.csv")
     contrasts = pd.read_csv(RESULTS / "adjusted_contrasts.csv")
+    coefficients = pd.read_csv(RESULTS / "model_coefficients.csv", index_col=0)
     best = contrasts.iloc[0]
     asthma = summary["asthma_sensitivity"]
     sensitivity = pd.read_csv(RESULTS / "asthma_sensitivity.csv")
@@ -221,11 +256,56 @@ def build():
     slide = slide_for(deck, "Principal component analysis", "PCA results")
     picture(slide, "pca_health_preview.png", 1.33, 1.77, 9.4)
 
-    slide = slide_for(deck, "Multivariable logistic regression", "Comparing associations on one probability scale")
-    factor_count = len(contrasts)
-    text(slide, f"The model includes {factor_count} factors together and estimates short-sleep probabilities.", 0.73, 2.04, 11.2, 1.15, 25)
-    text(slide, "For each comparison, vary one factor and hold the others at a fixed profile. Use the sample mode for categorical factors and the median for continuous factors.", 0.73, 3.42, 11.35, 1.35, 23)
-    text(slide, "Example  /  Compare two children with zero children", 0.73, 5.21, 11.35, 0.65, 22, TEAL, True)
+    slide = slide_for(deck, "Multivariable logistic regression", "From observed sleep to a probability gap")
+    text(slide, "Set up the data", 0.73, 1.98, 3.7, 0.55, 23, TEAL, True)
+    text(slide, "Code the actual outcome as 1 for sleep under 7 hours and 0 otherwise.", 0.73, 2.59, 3.7, 1.10, 20)
+    text(slide, "Fit one model", 4.78, 1.98, 3.7, 0.55, 23, TEAL, True)
+    text(slide, "Use everyone’s observed 0s and 1s to estimate one shared set of coefficients.", 4.78, 2.59, 3.7, 1.18, 20)
+    text(slide, "Compare two profiles", 8.77, 1.98, 3.8, 0.55, 23, TEAL, True)
+    text(slide, "Change one factor, keep the others fixed, and subtract the two estimated probabilities.", 8.77, 2.59, 3.8, 1.18, 20)
+    code_panel(slide, "data['short_sleep'] = (data.sleep_hours < 7).astype(int)", 0.73, 4.24, 11.84, 0.66)
+    text(slide, f"{summary['analysis_rows']:,} records and {len(contrasts)} factors. The health score and BMI enter as numbers. Other factors use categories with a reference level.",
+         0.73, 5.58, 11.8, 0.95, 19, MUTED)
+
+    slide = slide_for(deck, "Multivariable logistic regression", "How the model calculates a probability")
+    text(slide, "ηᵢ = β₀ + β₁xᵢ₁ + β₂xᵢ₂ + … + βₖxᵢₖ", 0.73, 2.03, 11.82, 0.57, 24, TEAL, True)
+    text(slide, "Multiply each input by its coefficient and add the intercept. The inputs differ by person. The coefficients are shared across all people.",
+         0.73, 2.71, 11.82, 0.91, 20)
+    text(slide, "pᵢ = 1 / (1 + exp(−ηᵢ))", 0.73, 3.87, 11.82, 0.57, 24, TEAL, True)
+    text(slide, "This converts the total to a probability between 0 and 1. For example, η = 0 gives p = 0.50.",
+         0.73, 4.56, 11.82, 0.72, 20)
+    code_panel(slide, "eta = X @ beta\np = 1 / (1 + np.exp(-eta))", 0.73, 5.62, 7.7, 1.0)
+
+    slide = slide_for(deck, "Multivariable logistic regression", "How the observed outcomes determine the coefficients")
+    text(slide, "Log-likelihood:  ℓ(β) = Σᵢ [yᵢ log(pᵢ) + (1 − yᵢ) log(1 − pᵢ)]",
+         0.73, 2.04, 11.9, 0.64, 22, TEAL, True)
+    text(slide, "If someone actually reported short sleep, the model gets credit for a high p. If they did not, it gets credit for a high 1 − p.",
+         0.73, 2.85, 11.8, 1.0, 20)
+    text(slide, "Maximum likelihood adjusts the coefficients until the sum above is as high as possible.",
+         0.73, 4.04, 11.8, 0.69, 20)
+    code_panel(slide, "formula = 'short_sleep ~ ' + ' + '.join(terms)\nmodel = smf.logit(formula, data).fit(disp=False)\nbeta = model.params",
+               0.73, 5.06, 10.6, 1.37)
+
+    if "health_pc" in coefficients.index:
+        health_beta = coefficients.at["health_pc", "coefficient"]
+        text(slide, f"Fitted example: a one-unit higher health score adds {health_beta:.3f} to the log-odds, with other inputs fixed.",
+             0.73, 6.54, 11.8, 0.39, 14, MUTED)
+
+    slide = slide_for(deck, "Multivariable logistic regression", "Two estimates, one difference in percentage points")
+    health = contrasts.loc[contrasts.variable.eq("health_pc")]
+    if not health.empty:
+        health_row = health.iloc[0]
+        label_text = f"Health score at the 25th percentile: {health_row.baseline_probability:.2%}\nHealth score at the 75th percentile: {health_row.comparison_probability:.2%}"
+        result = f"{health_row.comparison_probability:.2%} − {health_row.baseline_probability:.2%} = {health_row.difference_pp:+.2f} percentage points"
+    else:
+        label_text = f"{best.factor}: {best.baseline_probability:.2%} at baseline, {best.comparison_probability:.2%} at comparison"
+        result = f"{best.comparison_probability:.2%} − {best.baseline_probability:.2%} = {best.difference_pp:+.2f} percentage points"
+    text(slide, "Keep the other factors fixed at the sample mode for categories or median for numeric values.",
+         0.73, 1.98, 11.82, 0.74, 20)
+    text(slide, label_text, 0.73, 2.83, 11.82, 1.0, 21)
+    text(slide, result, 0.73, 3.96, 11.82, 0.57, 24, TEAL, True)
+    code_panel(slide, "profiles = pd.DataFrame([baseline, comparison])\np0, p1 = model.predict(profiles)\ngap_pp = 100 * (p1 - p0)",
+               0.73, 4.83, 10.65, 1.41)
 
     slide = slide_for(deck, "Adjusted associations", f"{best.factor} has the largest estimated gap")
     picture(slide, "adjusted_contrasts.png", 0.62, 1.80, 8.9)
@@ -293,6 +373,7 @@ def build():
         box.text_frame.paragraphs[0].runs[0].hyperlink.address = link
     text(slide, "Applied Statistics course slides\nChap M12: principal component analysis\nChap 11 §11-10: logistic regression",
          0.72, 4.15, 11.7, 2.08, 21)
+    coefficient_appendix(deck, coefficients)
     group_appendix(deck, rates)
     deck.save(ROOT / "short_sleep_presentation.pptx")
 
