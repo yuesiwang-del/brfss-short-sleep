@@ -95,13 +95,24 @@ def filled(shape, shade):
     shape.line.fill.background()
 
 
+def panel(slide, x, y, width, height, shade="#EAF2FA", accent=None):
+    shape = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y),
+                                  Inches(width), Inches(height))
+    filled(shape, shade)
+    if accent is not None:
+        rule(slide, x, y, .045, accent, height)
+
+
 def slide_for(deck, section, title):
     slide = deck.slides.add_slide(deck.slide_layouts[6])
     slide.background.fill.solid()
     slide.background.fill.fore_color.rgb = color(PAPER)
     slide.shapes.add_picture(str(HEADER), 0, 0, width=deck.slide_width)
     filled(slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, Inches(0.554), deck.slide_width, Inches(0.035)), "#ffde31")
-    textbox(slide, title, 0.65, 0.76, 12.0, 0.61, 28, INK, True)
+    if title:
+        textbox(slide, title, .65, .76, 12.0, .61, 28, INK, True)
+        rule(slide, .65, 1.39, 12.03, "#BCCFE5")
+    rule(slide, .65, 7.02, 12.03, "#D8E1EB")
     textbox(slide, f"BRFSS 2022  /  {len(deck.slides):02d}", 0.65, 7.13, 5, 0.21, 9, MUTED)
     textbox(slide, section, 10.0, 7.13, 2.75, 0.21, 9, MUTED)
     return slide
@@ -125,14 +136,17 @@ def equation(slide, folder, tex, x, y, size=23, max_width=11.8):
 
 
 def note(slide, value, y=6.36):
-    rule(slide, .73, y - .16, 11.78)
-    textbox(slide, value, .73, y, 11.8, .56, 15, MUTED)
+    panel(slide, .73, y-.06, 11.8, .55, accent=BLUE)
+    textbox(slide, value, .86, y+.015, 11.52, .44, 15, INK)
 
 
 def vertical_list(slide, items, x, y, width, spacing):
     for index, (title, detail) in enumerate(items, 1):
         top = y + (index - 1) * spacing
-        textbox(slide, f"{index:02d}", x, top, .53, .35, 15, BLUE, True)
+        panel(slide, x+.55, top-.045, width-.51, spacing-.075,
+              "#EAF2FA" if index % 2 else "#F1F5FA", BLUE)
+        panel(slide, x, top, .44, .34, "#254B78")
+        textbox(slide, f"{index:02d}", x+.055, top+.014, .36, .32, 14, PAPER, True)
         textbox(slide, title, x+.62, top, width-.63, .40, 18, INK, True)
         textbox(slide, detail, x+.62, top+.43, width-.63, spacing-.46, 15, MUTED)
         if index < len(items):
@@ -145,7 +159,9 @@ def test_steps(slide, steps, folder):
         row = index if column == 0 else index - 4
         x = .72 if column == 0 else 6.89
         y = 1.62 + row * 1.24
-        textbox(slide, f"{index + 1:02d}", x, y, .46, .37, 16, BLUE, True)
+        panel(slide, x+.47, y-.05, 5.26, 1.18, "#EAF2FA" if index % 2 == 0 else "#F2F6FA")
+        panel(slide, x, y, .44, .33, "#254B78")
+        textbox(slide, f"{index + 1:02d}", x+.05, y+.005, .36, .32, 14, PAPER, True)
         textbox(slide, label, x + .53, y, 5.04, .39, 18, INK, True)
         if isinstance(detail, tuple):
             expression, caption = detail
@@ -159,6 +175,9 @@ def test_steps(slide, steps, folder):
 
 def source_image(slide, filename, first, last, x, y, width, extra=()):
     path = ROOT / "assets" / "github" / f"{Path(filename).stem}_{first}_{last}.png"
+    with Image.open(path) as screenshot:
+        height = width * screenshot.height / screenshot.width
+    panel(slide, x-.035, y-.045, width+.07, height+.09, "#254B78")
     shape = picture(slide, path, x, y, width)
     end = extra[-1] if extra else last
     shape.click_action.hyperlink.address = f"{GITHUB}/blob/{SOURCE_REVISION}/{filename}#L{first}-L{end}"
@@ -400,12 +419,13 @@ def build(folder):
     deck = Presentation()
     deck.slide_width, deck.slide_height = Inches(13.333), Inches(7.5)
     slide = slide_for(deck, "应用统计课程汇报", "")
-    rule(slide, 1.03, 2.06, .74, "#C6A13E", .055)
-    textbox(slide, "成年人短睡眠的相关因素分析", 1.0, 2.47, 11.4, .76, 37, INK, True, "Noto Serif CJK SC")
+    panel(slide, 1.03, 1.66, 2.75, .44, "#254B78")
+    textbox(slide, "应用统计课程研究汇报", 1.14, 1.70, 2.59, .34, 16, PAPER, True)
+    textbox(slide, "成年人短睡眠的相关因素分析", 1.0, 2.47, 11.4, .76, 37, BLUE, True, "Noto Serif CJK SC")
     textbox(slide, "基于 2022 年 BRFSS 调查数据的横断面分析", 1.01, 3.43, 11.3, .60, 23, MUTED)
     rule(slide, 1.03, 4.65, 11.25, "#D4DEE8")
-    textbox(slide, "应用统计课程研究汇报", 1.03, 5.02, 10.6, .39, 16, BLUE, True)
-    textbox(slide, "主成分分析  ·  多变量二元逻辑回归  ·  敏感性分析", 1.03, 5.52, 11.3, .43, 16, MUTED)
+    panel(slide, 1.03, 4.93, 7.23, .52, "#FFDE31")
+    textbox(slide, "主成分分析  ·  多变量二元逻辑回归  ·  敏感性分析", 1.14, 5.00, 7.01, .39, 16, INK, True)
 
     slide = slide_for(deck, "研究设计", "汇报提纲")
     vertical_list(slide, [
@@ -427,15 +447,24 @@ def build(folder):
     ]
     for index, (caption, count) in enumerate(stages):
         top = 1.78 + index * 1.22
+        panel(slide, .68, top-.16, 4.92, .94,
+              "#FFF4C7" if index == 2 else "#EAF2FA", "#FFDE31" if index == 2 else BLUE)
         textbox(slide, caption, .75, top, 3.6, .35, 16, MUTED)
         textbox(slide, f"{count:,}", 4.21, top, 1.3, .37, 17, BLUE, True)
         rule(slide, .75, top+.53, 4.7 * count / flow_counts.at["raw"], BLUE, .105)
     textbox(slide, "完整案例筛选代码", 5.85, 1.69, 6.5, .45, 20, INK, True)
     source_image(slide, "analysis.py", 101, 108, 5.85, 2.34, 6.65)
+    retained = flow_counts.at["asthma"] / flow_counts.at["raw"]
+    table(slide, [("完整案例筛选", "结果"),
+                  ("睡眠时长无效", f"{flow_counts.at['raw'] - flow_counts.at['sleep_hours']:,}"),
+                  ("其他分析字段缺失或无效", f"{flow_counts.at['sleep_hours'] - flow_counts.at['asthma']:,}"),
+                  ("原始样本保留率", f"{retained:.1%}")],
+          4.3, [4.8, 1.85], row_height=.34, size=13, x=5.85)
     note(slide, "按分析字段逐一排除缺失或无效记录；最终样本含有效哮喘状态，适用于主分析与敏感性分析。")
 
     slide = slide_for(deck, "描述性统计", "睡眠时长分布与二元结局定义")
     picture(slide, folder / "sleep.png", .61, 1.63, 7.16)
+    panel(slide, 7.84, 1.66, 4.85, 3.1, accent=BLUE)
     table(slide, [("结局", "频数", "比例"),
                   ("短睡眠", f"{summaries['short_sleep_n']:,}", f"{summaries['short_sleep_rate']:.1%}"),
                   ("非短睡眠", f"{summaries['analysis_rows']-summaries['short_sleep_n']:,}",
@@ -449,10 +478,13 @@ def build(folder):
     for key, (heading, detail) in DESCRIPTIVE_PLOTS.items():
         slide = slide_for(deck, "描述性统计", heading)
         picture(slide, folder / f"{key}.png", .72, 1.50, 7.73)
-        textbox(slide, "分层比较", 8.76, 1.96, 3.8, .41, 19, BLUE, True)
+        panel(slide, 8.62, 1.68, 4.02, 3.33, accent=BLUE)
+        textbox(slide, "分层比较", 8.76, 1.91, 3.8, .41, 19, BLUE, True)
+        rule(slide, 8.79, 2.40, 3.59, "#C2D6EA")
         textbox(slide, detail, 8.76, 2.62, 3.77, 1.70, 18)
         source_image(slide, "analysis.py", 220, 221, .77, 5.52, 8.12)
-        textbox(slide, "未加权组内比例", 9.02, 5.80, 3.4, .48, 15, MUTED)
+        panel(slide, 9.02, 5.62, 3.62, .67, "#FFF4C7", "#FFDE31")
+        textbox(slide, "未加权组内比例", 9.14, 5.77, 3.37, .38, 15, INK)
 
     slide = slide_for(deck, "描述性统计", "分层描述性统计汇总")
     children = rates.loc[rates.variable.eq("children")].set_index("group").short_sleep_rate
@@ -465,6 +497,9 @@ def build(folder):
     ]
     table(slide, [("分层变量", "代表性比较", "组内短睡眠率"), *rows],
           1.81, [3.48, 4.20, 4.02], row_height=.62, size=18)
+    panel(slide, .72, 4.47, 11.8, 1.31, accent=BLUE)
+    textbox(slide, "组内比例估计", 3.15, 4.64, 8.9, .36, 16, BLUE, True)
+    textbox(slide, "按分层变量分别汇总，分母为该组的有效受访者人数。", 3.15, 5.10, 8.9, .38, 15)
     equation(slide, folder, r"\widehat{p}_{g}=\frac{\sum_{i\in g}Y_i}{n_g}", .78, 4.73, 25)
     note(slide, "上述差异未经协变量调整；后续使用多变量逻辑回归估计调整后的关联。")
 
@@ -498,6 +533,7 @@ def build(folder):
             7.42, 5.55, 5.1, .72, 14, MUTED)
 
     slide = slide_for(deck, "主成分分析", "特征分解与第一主成分得分")
+    panel(slide, .70, 1.63, 5.44, 3.63, accent=BLUE)
     weights = pca["pc1_weights"]
     equation(slide, folder, r"\mathbf{R}\mathbf{v}_1=\lambda_1\mathbf{v}_1", .76, 1.85, 25, 5.12)
     equation(slide, folder, rf"s_i={weights['general']:.3f}z_{{i1}}+{weights['mental']:.3f}z_{{i2}}+{weights['physical']:.3f}z_{{i3}}",
@@ -507,6 +543,7 @@ def build(folder):
     note(slide, "最大特征值对应的单位特征向量给出得分权重；综合分数越高表示自评健康状况越差。")
 
     slide = slide_for(deck, "主成分分析", "第一主成分载荷与指标解释")
+    panel(slide, 6.40, 1.73, 6.32, 4.18, accent=BLUE)
     table(slide, [("健康指标", "PC1 载荷"), *[
         (TITLES[key], f"{pca['pc1_loadings'][key]:.2f}") for key in HEALTH
     ]], 1.95, [4.40, 1.27], row_height=.63, size=17)
@@ -518,6 +555,7 @@ def build(folder):
     note(slide, "载荷衡量原始指标与第一主成分得分的相关性，表中三项载荷均为正。")
 
     slide = slide_for(deck, "主成分分析", "方差贡献率与主成分保留")
+    panel(slide, .67, 1.77, 5.62, 3.57, accent=BLUE)
     share = pca["explained_variance"][0]
     equation(slide, folder, rf"\mathrm{{EVR}}_1=\frac{{\lambda_1}}{{\sum_{{j=1}}^{{3}}\lambda_j}}"
              rf"\approx\frac{{{3*share:.3f}}}{{3}}={share:.1%}".replace("%", r"\%"),
@@ -614,12 +652,14 @@ def build(folder):
 
     slide = slide_for(deck, "主分析结果", "协变量的条件拟合贡献排序")
     picture(slide, folder / "ranking.png", .64, 1.58, 9.55)
-    textbox(slide, f"{ranking.iloc[0].log_likelihood_loss:,.1f}", 10.33, 2.09, 2.9, .68, 27, BLUE, True)
+    panel(slide, 10.19, 1.78, 2.60, 3.94, "#FFF4C7", "#FFDE31")
+    textbox(slide, f"{ranking.iloc[0].log_likelihood_loss:,.1f}", 10.32, 2.09, 2.35, .68, 27, BLUE, True)
     textbox(slide, "删除综合自评健康分数后的对数似然损失居首，其次为年龄组及教育程度。",
-            10.31, 3.10, 2.72, 2.16, 17)
+            10.32, 3.10, 2.32, 2.16, 17)
 
     slide = slide_for(deck, "统计推断", "调整后概率差与 95% 置信区间")
     picture(slide, folder / "intervals.png", .62, 1.61, 8.9)
+    panel(slide, 9.62, 1.72, 3.13, 4.15, accent=BLUE)
     textbox(slide, "健康分数 P75 vs. P25", 9.76, 1.88, 3.0, .73, 18, BLUE, True)
     textbox(slide, f"{health_ci.difference_pp:+.2f} 个百分点", 9.76, 2.67, 3.0, .65, 19, INK, True)
     textbox(slide, f"95% CI：{health_ci.ci95_lower_pp:.2f} 至 {health_ci.ci95_upper_pp:.2f} 个百分点",
@@ -631,6 +671,7 @@ def build(folder):
 
     slide = slide_for(deck, "模型评估", "ROC 曲线与留出样本 AUC")
     picture(slide, folder / "roc.png", .69, 1.7, 7.45)
+    panel(slide, 8.26, 1.78, 4.48, 4.44, accent=BLUE)
     textbox(slide, f"AUC  {checks['roc_auc']:.3f}", 8.41, 2.01, 4.18, .71, 31, BLUE, True)
     textbox(slide, f"按结局分层划分 80% 训练集与 20% 测试集。测试集含 {checks['test_rows']:,} 条记录。",
             8.41, 3.04, 4.12, 1.26, 17)
@@ -673,6 +714,7 @@ def build(folder):
         ("哮喘扩展模型", "纳入当前哮喘后，综合自评健康分数的贡献排名仍为第一。"),
         ("健康指标拆分", "心理不佳天数的拟合贡献高于身体不佳天数。"),
     ], 1.82, [3.20, 8.60], row_height=.72, size=17)
+    panel(slide, .67, 4.96, 11.94, 1.66, accent=BLUE)
     textbox(slide, "研究局限", .72, 5.22, 11.8, .46, 17, BLUE, True)
     textbox(slide, "横断面自报数据无法确立时间顺序；估计基于未加权完整案例样本。",
             .72, 5.91, 11.8, .54, 18)
