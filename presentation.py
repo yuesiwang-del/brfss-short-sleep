@@ -156,6 +156,8 @@ def build():
     rates = pd.read_csv(RESULTS / "sample_group_rates.csv")
     contrasts = pd.read_csv(RESULTS / "adjusted_contrasts.csv")
     coefficients = pd.read_csv(RESULTS / "model_coefficients.csv", index_col=0)
+    ranking = pd.read_csv(RESULTS / "factor_fit_contribution.csv")
+    strongest, second = ranking.iloc[0], ranking.iloc[1]
     best = contrasts.iloc[0]
     asthma = summary["asthma_sensitivity"]
     sensitivity = pd.read_csv(RESULTS / "asthma_sensitivity.csv")
@@ -307,14 +309,70 @@ def build():
     code_panel(slide, "profiles = pd.DataFrame([baseline, comparison])\np0, p1 = model.predict(profiles)\ngap_pp = 100 * (p1 - p0)",
                0.73, 4.83, 10.65, 1.41)
 
-    slide = slide_for(deck, "Adjusted associations", f"{best.factor} has the largest estimated gap")
+    slide = slide_for(deck, "Whole-factor ranking", "Compare each factor as a whole")
+    text(slide, "Fit the full model with all 11 factors. Then remove one complete factor at a time and refit the other ten on the same records.",
+         0.72, 2.0, 11.8, 0.98, 22)
+    text(slide, "For employment, remove all seven coefficients for its eight categories together. For the health score, remove its one coefficient.",
+         0.72, 3.3, 11.8, 1.04, 22)
+    text(slide, "Fit loss = full model log-likelihood − reduced model log-likelihood",
+         0.72, 4.72, 11.8, 0.66, 22, TEAL, True)
+    text(slide, "A larger drop means that factor added more information about short sleep after accounting for the others.",
+         0.72, 5.74, 11.8, 0.84, 19, MUTED)
+
+    slide = slide_for(deck, "Main result", f"{strongest.factor} contributes most to model fit")
+    picture(slide, "factor_fit_contribution.png", 0.65, 1.8, 9.1)
+    text(slide, f"{strongest.log_likelihood_loss:,.1f}", 9.93, 2.27, 2.9, 0.75, 32, TEAL, True)
+    text(slide, "Fit loss without the top-ranked factor", 9.93, 3.04, 2.75, 0.93, 18)
+    text(slide, f"{second.factor} ranked second ({second.log_likelihood_loss:,.1f}).",
+         9.93, 4.36, 2.75, 1.25, 18, MUTED)
+
+    slide = slide_for(deck, "Supplementary analysis", "How does the health contrast change with asthma?")
+    text(slide, "Research hypothesis: current asthma is associated with more short sleep.", 0.72, 1.92, 11.85, 0.64, 22)
+    text(slide, f"Both models use the same {summary['analysis_rows']:,} records. The second model adds current asthma as a separate factor.", 0.72, 2.73, 11.85, 0.89, 21)
+    picture(slide, "group_charts/asthma.png", 0.72, 3.65, 5.65)
+    text(slide, f"{asthma['adjusted_difference_pp']:+.1f} percentage points\nEstimated asthma gap after considering the other factors",
+         7.0, 3.99, 5.55, 1.46, 22, TEAL, True)
+    text(slide, f"For the selected {best.factor.lower()} comparison, the gap is {comparison.difference_pp_primary:+.2f} pp before and {comparison.difference_pp_with_asthma:+.2f} pp after adding asthma.", 0.72, 6.03, 11.85, 0.82, 19, MUTED)
+
+    slide = slide_for(deck, "Supplementary analysis", "Mental and physical health considered separately")
+    text(slide, f"On the same {summary['analysis_rows']:,} records, replace the PCA score with all three original health measures. Keep the ten other factors from the main model.",
+         0.72, 1.94, 11.82, 0.93, 20)
+    separate = pd.read_csv(RESULTS / "separate_health_contrasts.csv").set_index("variable")
+    labels = {"general": "Fair vs. excellent general health",
+              "mental": "10 vs. 0 poor mental health days",
+              "physical": "10 vs. 0 poor physical health days"}
+    rows = [("Comparison", "Baseline", "Comparison", "Gap (pp)")]
+    rows += [(labels[key], f"{row.baseline_probability:.1%}", f"{row.comparison_probability:.1%}",
+              f"{row.difference_pp:+.2f}") for key, row in separate.iterrows()]
+    appendix_table(slide, rows, 0.73, 3.08, [5.62, 1.8, 2.1, 1.72], row_height=0.47, font_size=17)
+    text(slide, "Change one measure at a time and hold the other two health measures and the remaining factors at the same values.",
+         0.72, 5.34, 11.82, 0.91, 20, MUTED)
+
+    slide = slide_for(deck, "Conclusions and limitations", "Poorer health is associated with more short sleep")
+    text(slide, f"PC1 accounts for {pca['explained_variance'][0]:.1%} of variance in the three standardized health measures.", 0.72, 1.98, 11.96, 0.87, 23)
+    text(slide, f"{strongest.factor} ranks first among the 11 factors by loss of model fit after removal. {second.factor} ranks second.", 0.72, 3.12, 11.96, 1.1, 23)
+    text(slide, "The data are cross-sectional and self-reported. The model describes associations in the unweighted complete-case sample. Missing records and the survey design limit generalization.", 0.72, 4.77, 11.8, 1.38, 22, MUTED)
+
+    slide = slide_for(deck, "References", "Data and course materials")
+    links = [
+        ("CDC 2022 BRFSS annual data and documentation",
+         "https://www.cdc.gov/brfss/annual_data/annual_2022.html"),
+        ("CDC short sleep indicator definition",
+         "https://www.cdc.gov/cdi/indicator-definitions/sleep.html"),
+    ]
+    for i, (caption, link) in enumerate(links):
+        box = text(slide, caption, 0.72, 2.03 + i * 0.81, 11.7, 0.53, 22, TEAL)
+        box.text_frame.paragraphs[0].runs[0].hyperlink.address = link
+    text(slide, "Applied Statistics course slides\nChap M12: principal component analysis\nChap 11 §11-10: logistic regression",
+         0.72, 4.15, 11.7, 2.08, 21)
+    slide = slide_for(deck, "Regression appendix", "Probability gaps for selected pairs")
     picture(slide, "adjusted_contrasts.png", 0.62, 1.80, 8.9)
     text(slide, f"{best.difference_pp:+.1f} pp", 9.68, 2.19, 3, 0.77, 35, TEAL, True)
     effect_label = "PC1 at the 75th versus 25th percentile" if best.variable == "health_pc" else f"{label(best.comparison)} versus {label(best.baseline)}"
     text(slide, effect_label, 9.68, 3.05, 3, 1.21, 19)
     text(slide, "The ranking depends on the chosen contrasts and reference profile.", 9.68, 4.52, 3, 1.54, 18, MUTED)
 
-    slide = slide_for(deck, "Comparison details", "What each probability gap compares")
+    slide = slide_for(deck, "Regression appendix", "What each probability gap compares")
     table = slide.shapes.add_table(len(contrasts) + 1, 4, Inches(0.73), Inches(1.86), Inches(11.85), Inches(4.45)).table
     for index, width in enumerate([3.24, 3.58, 3.63, 1.4]):
         table.columns[index].width = Inches(width)
@@ -334,45 +392,6 @@ def build():
                 paragraph.font.bold = row_index == 0
                 paragraph.font.color.rgb = WHITE if row_index == 0 else INK
 
-    slide = slide_for(deck, "Supplementary analysis", "Does current asthma change the main result?")
-    text(slide, "Research hypothesis: current asthma is associated with more short sleep.", 0.72, 1.92, 11.85, 0.64, 22)
-    text(slide, f"Both models use the same {summary['analysis_rows']:,} records. The second model adds current asthma as a separate factor.", 0.72, 2.73, 11.85, 0.89, 21)
-    picture(slide, "group_charts/asthma.png", 0.72, 3.65, 5.65)
-    text(slide, f"{asthma['adjusted_difference_pp']:+.1f} percentage points\nEstimated asthma gap after considering the other factors",
-         7.0, 3.99, 5.55, 1.46, 22, TEAL, True)
-    text(slide, f"{best.factor} had the largest main-model gap: {comparison.difference_pp_primary:+.2f} pp before and {comparison.difference_pp_with_asthma:+.2f} pp after adding asthma.", 0.72, 6.03, 11.85, 0.82, 19, MUTED)
-
-    slide = slide_for(deck, "Supplementary analysis", "Mental and physical health considered separately")
-    text(slide, f"On the same {summary['analysis_rows']:,} records, replace the PCA score with all three original health measures. Keep the ten other factors from the main model.",
-         0.72, 1.94, 11.82, 0.93, 20)
-    separate = pd.read_csv(RESULTS / "separate_health_contrasts.csv").set_index("variable")
-    labels = {"general": "Fair vs. excellent general health",
-              "mental": "10 vs. 0 poor mental health days",
-              "physical": "10 vs. 0 poor physical health days"}
-    rows = [("Comparison", "Baseline", "Comparison", "Gap (pp)")]
-    rows += [(labels[key], f"{row.baseline_probability:.1%}", f"{row.comparison_probability:.1%}",
-              f"{row.difference_pp:+.2f}") for key, row in separate.iterrows()]
-    appendix_table(slide, rows, 0.73, 3.08, [5.62, 1.8, 2.1, 1.72], row_height=0.47, font_size=17)
-    text(slide, "Change one measure at a time and hold the other two health measures and the remaining factors at the same values.",
-         0.72, 5.34, 11.82, 0.91, 20, MUTED)
-
-    slide = slide_for(deck, "Conclusions and limitations", "Poorer health is associated with more short sleep")
-    text(slide, f"PC1 accounts for {pca['explained_variance'][0]:.1%} of variance in the three standardized health measures.", 0.72, 1.98, 11.96, 0.87, 23)
-    text(slide, f"{best.factor} has the largest estimated absolute gap ({abs(best.difference_pp):.1f} percentage points) among the comparisons shown.", 0.72, 3.12, 11.96, 1.1, 23)
-    text(slide, "The data are cross-sectional and self-reported. The model describes associations in the unweighted complete-case sample. Missing records and the survey design limit generalization.", 0.72, 4.77, 11.8, 1.38, 22, MUTED)
-
-    slide = slide_for(deck, "References", "Data and course materials")
-    links = [
-        ("CDC 2022 BRFSS annual data and documentation",
-         "https://www.cdc.gov/brfss/annual_data/annual_2022.html"),
-        ("CDC short sleep indicator definition",
-         "https://www.cdc.gov/cdi/indicator-definitions/sleep.html"),
-    ]
-    for i, (caption, link) in enumerate(links):
-        box = text(slide, caption, 0.72, 2.03 + i * 0.81, 11.7, 0.53, 22, TEAL)
-        box.text_frame.paragraphs[0].runs[0].hyperlink.address = link
-    text(slide, "Applied Statistics course slides\nChap M12: principal component analysis\nChap 11 §11-10: logistic regression",
-         0.72, 4.15, 11.7, 2.08, 21)
     coefficient_appendix(deck, coefficients)
     group_appendix(deck, rates)
     deck.save(ROOT / "short_sleep_presentation.pptx")
