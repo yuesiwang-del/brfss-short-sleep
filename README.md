@@ -19,7 +19,7 @@ python presentation.py
 
 `short_sleep_presentation.pptx` 是可编辑的英文课堂展示。原始数据由脚本下载，仓库包含生成的汇总表、图和演示文件。
 
-可编辑的中文版为 [short_sleep_presentation_zh.pptx](short_sleep_presentation_zh.pptx)。中文字形需安装 Noto Sans CJK 或文泉驿正黑。运行 `python presentation_zh.py` 可用现有统计结果重建中文版。正文第 5–8 页以四宫格展示全部 15 张组内比例图，最后一页保留三图和读图说明。中文版复用用户提供的澳门科技大学页眉，代码截图使用固定 GitHub 版本页面提供的高亮 HTML 和浅色主题样式，每张可点击查看对应源码。
+可编辑的中文版为 [short_sleep_presentation_zh.pptx](short_sleep_presentation_zh.pptx)。中文字形需安装 Noto Sans CJK SC 和 Noto Serif CJK SC。运行 `python presentation_zh.py` 可用现有统计结果重建中文版。第 5–7 页展示未成年子女数量、年龄组、自评总体健康的三种分组图，第 8 页汇总描述统计，第 9 页起介绍 PCA、多变量逻辑回归、假设检验及敏感性分析。中文版复用用户提供的澳门科技大学页眉，代码截图使用固定 GitHub 版本页面提供的高亮 HTML 和浅色主题样式，每张可点击查看对应源码。
 
 ## 数据与分析
 
@@ -66,7 +66,7 @@ python presentation.py
 
 ## 全部分组表与图
 
-PPT 附录展示睡眠各小时的人数和占比，以及 15 个因素或指标各自的分组表和图。三项原始自评健康指标使用点线图，当前哮喘使用双点对比图，其余分组指标使用条形图。每张分组表列出组内总人数、短睡眠人数和组内短睡眠比例。就业保留原问卷 8 类。BMI 和 PCA 健康分数在图表中按样本四分位分组，心理与身体健康不佳天数分为 0、1–7、8–14 和 15–30 天。描述分组不改变 PCA 或回归输入。
+英文 PPT 附录展示睡眠各小时的人数和占比，以及 15 个因素或指标各自的分组表和图。三项原始自评健康指标使用点线图，当前哮喘使用双点对比图，其余分组指标使用条形图。每张分组表列出组内总人数、短睡眠人数和组内短睡眠比例。就业保留原问卷 8 类。BMI 和 PCA 健康分数在图表中按样本四分位分组，心理与身体健康不佳天数分为 0、1–7、8–14 和 15–30 天。描述分组不改变 PCA 或回归输入。
 
 - [睡眠时长逐小时频数](results/sleep_hour_counts.csv)
 - [全部因素分组统计](results/sample_group_rates.csv)
