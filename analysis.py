@@ -227,8 +227,23 @@ def plot_group_rates(rates, destination):
     folder.mkdir(exist_ok=True)
     axis_max = max(0.6, np.ceil(rates.short_sleep_rate.max() * 10) / 10 + 0.05)
     for key, rows in rates.groupby("variable", sort=False):
-        fig, axes = plt.subplots(figsize=(7.6, 5.2))
-        if key in HEALTH:
+        fig, axes = plt.subplots(figsize=(7.6, 3.0) if key == "asthma" else (7.6, 5.2))
+        if key == "asthma":
+            points = rows.short_sleep_rate.to_numpy()
+            axes.plot(points, [0, 0], color="#bbc6c8", linewidth=3, zorder=1)
+            axes.scatter(points, [0, 0], color=["#20756e", "#a24b24"], s=100, zorder=3)
+            for index, (label, rate) in enumerate(zip(rows.group, points)):
+                offset = 13 if index == 0 else -15
+                axes.annotate(f"{label}\n{rate:.1%}", (rate, 0), xytext=(0, offset),
+                              textcoords="offset points", ha="center",
+                              va="bottom" if index == 0 else "top", fontsize=11)
+            axes.set(xlim=(0, 0.6), ylim=(-1, 1),
+                     xlabel="Short sleep within group (unadjusted)", yticks=[],
+                     title="Short sleep by current asthma status")
+            axes.xaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
+            axes.grid(axis="x", color="#e3e8e5")
+            axes.spines[["top", "right", "left"]].set_visible(False)
+        elif key in HEALTH:
             rates_in_order = rows.short_sleep_rate
             axes.plot(rows.group, rates_in_order, color="#20756e", marker="o",
                       linewidth=2.5, markersize=7, zorder=3)

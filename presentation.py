@@ -223,9 +223,10 @@ def build():
     slide = slide_for(deck, "Supplementary analysis", "Does current asthma change the main result?")
     text(slide, "Research hypothesis: current asthma is associated with more short sleep.", 0.72, 1.92, 11.85, 0.64, 22)
     text(slide, f"Both models use the same {summary['analysis_rows']:,} records. The second model adds current asthma as a separate factor.", 0.72, 2.73, 11.85, 0.89, 21)
-    text(slide, f"{asthma['sample_rates']['current']:.1%} vs. {asthma['sample_rates']['no_current']:.1%}\nUnadjusted short-sleep rates with vs. without current asthma", 0.72, 3.94, 5.75, 1.48, 22, TEAL, True)
-    text(slide, f"{asthma['adjusted_difference_pp']:+.1f} percentage points\nEstimated asthma gap after considering the other factors", 6.92, 3.94, 5.6, 1.48, 22, TEAL, True)
-    text(slide, f"{best.factor} had the largest main-model gap: {comparison.difference_pp_primary:+.2f} pp before and {comparison.difference_pp_with_asthma:+.2f} pp after adding asthma.", 0.72, 5.77, 11.85, 0.95, 19, MUTED)
+    picture(slide, "group_charts/asthma.png", 0.72, 3.65, 5.65)
+    text(slide, f"{asthma['adjusted_difference_pp']:+.1f} percentage points\nEstimated asthma gap after considering the other factors",
+         7.0, 3.99, 5.55, 1.46, 22, TEAL, True)
+    text(slide, f"{best.factor} had the largest main-model gap: {comparison.difference_pp_primary:+.2f} pp before and {comparison.difference_pp_with_asthma:+.2f} pp after adding asthma.", 0.72, 6.03, 11.85, 0.82, 19, MUTED)
 
     slide = slide_for(deck, "Supplementary analysis", "Mental and physical health considered separately")
     text(slide, f"On the same {summary['analysis_rows']:,} records, replace the PCA score with all three original health measures. Keep the ten other factors from the main model.",
