@@ -17,6 +17,8 @@ python presentation.py
 
 `short_sleep_presentation.pptx` 是可编辑的英文课堂展示。原始数据由脚本下载，仓库包含生成的汇总表、图和演示文件。
 
+可编辑的中文版为 [short_sleep_presentation_zh.pptx](short_sleep_presentation_zh.pptx)。中文字形需安装 Noto Sans CJK 或文泉驿正黑。运行 `python presentation_zh.py` 可用现有统计结果重建中文版。正文第 5–8 页以四宫格展示全部 15 张组内比例图，最后一页保留三图和读图说明。
+
 ## 数据与分析
 
 短睡眠定义为每 24 小时自报睡眠少于 7 小时。保留有效的 1–24 小时，将至少 7 小时编码为 0。按原始问卷与计算变量手册处理拒答、不知道和缺失；健康不佳天数及未成年儿童人数中的 88 表示零。儿童人数编码为 0、1、2、3+。年龄和吸烟使用 CDC 的计算分类，BMI 还原为 kg/m²，所有分类变量在模型中按类别处理。
