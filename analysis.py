@@ -21,7 +21,7 @@ from scipy.stats import chi2
 ROOT = Path(__file__).resolve().parent
 DATA_URL = "https://www.cdc.gov/brfss/annual_data/2022/files/LLCP2022XPT.zip"
 HEALTH = ["general", "mental", "physical"]
-BAR_BLUE, BAR_YELLOW = "#32659d", "#e6b841"
+BAR_BLUE, BAR_YELLOW = "#2872bb", "#ffdc2f"
 NAMES = {
     "general": "Self-rated general health",
     "mental": "Poor mental health days",
