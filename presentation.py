@@ -157,6 +157,7 @@ def build():
     contrasts = pd.read_csv(RESULTS / "adjusted_contrasts.csv")
     coefficients = pd.read_csv(RESULTS / "model_coefficients.csv", index_col=0)
     ranking = pd.read_csv(RESULTS / "factor_fit_contribution.csv")
+    expanded = pd.read_csv(RESULTS / "expanded_contrasts_preview.csv", dtype={"level": str})
     strongest, second = ranking.iloc[0], ranking.iloc[1]
     best = contrasts.iloc[0]
     asthma = summary["asthma_sensitivity"]
@@ -309,6 +310,28 @@ def build():
     code_panel(slide, "profiles = pd.DataFrame([baseline, comparison])\np0, p1 = model.predict(profiles)\ngap_pp = 100 * (p1 - p0)",
                0.73, 4.83, 10.65, 1.41)
 
+    slide = slide_for(deck, "Initial comparison", "One selected comparison per factor")
+    picture(slide, "adjusted_contrasts.png", 0.61, 1.83, 8.8)
+    text(slide, "The model uses all eight employment categories. This chart shows one pair for employment: unable to work vs. wage employee.",
+         9.65, 2.04, 3.02, 2.39, 19)
+    text(slide, "Would the largest gap change if we showed every category?",
+         9.65, 4.64, 3.02, 1.38, 21, TEAL, True)
+
+    slide = slide_for(deck, "Expanded comparison", "Showing all categories changes the largest gap")
+    children = expanded.loc[expanded.variable.eq("children")].set_index("level")
+    health_gap = contrasts.loc[contrasts.variable.eq("health_pc"), "difference_pp"].item()
+    example_rows = [
+        ("Comparison", "Adjusted short-sleep gap"),
+        ("2 children vs. 0 children", f"{children.at['2', 'difference_pp']:+.2f} percentage points"),
+        ("3 or more children vs. 0 children", f"{children.at['3+', 'difference_pp']:+.2f} percentage points"),
+        ("Health score at P75 vs. P25", f"{health_gap:+.2f} percentage points"),
+    ]
+    appendix_table(slide, example_rows, 0.75, 2.05, [7.65, 3.7], row_height=0.56, font_size=17)
+    text(slide, "For each categorical factor, compare every category with the same reference. The probabilities come from the same fitted model.",
+         0.75, 4.61, 11.8, 0.97, 20)
+    text(slide, "The biggest gap depends on which pair is shown. To rank whole factors, we need a measure that includes every model term for each factor.",
+         0.75, 5.75, 11.8, 0.99, 20, TEAL, True)
+
     slide = slide_for(deck, "Whole-factor ranking", "Compare each factor as a whole")
     text(slide, "Fit the full model with all 11 factors. Then remove one complete factor at a time and refit the other ten on the same records.",
          0.72, 2.0, 11.8, 0.98, 22)
@@ -365,13 +388,6 @@ def build():
         box.text_frame.paragraphs[0].runs[0].hyperlink.address = link
     text(slide, "Applied Statistics course slides\nChap M12: principal component analysis\nChap 11 §11-10: logistic regression",
          0.72, 4.15, 11.7, 2.08, 21)
-    slide = slide_for(deck, "Regression appendix", "Probability gaps for selected pairs")
-    picture(slide, "adjusted_contrasts.png", 0.62, 1.80, 8.9)
-    text(slide, f"{best.difference_pp:+.1f} pp", 9.68, 2.19, 3, 0.77, 35, TEAL, True)
-    effect_label = "PC1 at the 75th versus 25th percentile" if best.variable == "health_pc" else f"{label(best.comparison)} versus {label(best.baseline)}"
-    text(slide, effect_label, 9.68, 3.05, 3, 1.21, 19)
-    text(slide, "The ranking depends on the chosen contrasts and reference profile.", 9.68, 4.52, 3, 1.54, 18, MUTED)
-
     slide = slide_for(deck, "Regression appendix", "What each probability gap compares")
     table = slide.shapes.add_table(len(contrasts) + 1, 4, Inches(0.73), Inches(1.86), Inches(11.85), Inches(4.45)).table
     for index, width in enumerate([3.24, 3.58, 3.63, 1.4]):
@@ -392,6 +408,16 @@ def build():
                 paragraph.font.bold = row_index == 0
                 paragraph.font.color.rgb = WHITE if row_index == 0 else INK
 
+    slide = slide_for(deck, "Regression appendix", "All category comparisons by factor")
+    picture(slide, "expanded_contrasts_preview.png", 0.82, 1.83, 5.07)
+    text(slide, "Each panel sets one reference to zero and shows how the other categories compare with it.",
+         6.44, 2.34, 5.8, 1.23, 23)
+    text(slide, "The health score and BMI use their 75th and 25th percentile values.",
+         6.44, 3.96, 5.8, 1.02, 20)
+    link = text(slide, "Open the full-size chart", 6.44, 5.48, 5.8, 0.55, 20, TEAL, True)
+    link.text_frame.paragraphs[0].runs[0].hyperlink.address = (
+        "https://github.com/yuesiwang-del/brfss-short-sleep/blob/main/results/expanded_contrasts_preview.png"
+    )
     coefficient_appendix(deck, coefficients)
     group_appendix(deck, rates)
     deck.save(ROOT / "short_sleep_presentation.pptx")
