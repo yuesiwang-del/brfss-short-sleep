@@ -1,9 +1,6 @@
 """Build the Chinese course presentation from the published analysis outputs."""
 
 import json
-from functools import lru_cache
-from subprocess import CalledProcessError, check_output
-from urllib.request import urlopen
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -14,7 +11,6 @@ from matplotlib import font_manager
 from matplotlib.ticker import PercentFormatter
 import numpy as np
 import pandas as pd
-from PIL import Image, ImageDraw, ImageFont
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
@@ -108,23 +104,24 @@ def slide_for(deck, section, title):
     return slide
 
 
-def flow_cards(slide, steps, y, height=1.72, connect=True):
-    gap, left, total = .43, .72, 11.9
-    width = (total - gap * (len(steps) - 1)) / len(steps)
-    for index, (heading, body) in enumerate(steps):
-        x = left + index * (width + gap)
-        panel = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(y),
-                                       Inches(width), Inches(height))
-        panel.adjustments[0] = 0.09
-        panel.fill.solid()
-        panel.fill.fore_color.rgb = color("#EFF5FB" if index % 2 == 0 else "#F8FAFC")
-        panel.line.color.rgb = color("#CCDCEC")
-        textbox(slide, heading, x + .15, y + .17, width - .30, .41, 18, BLUE, True)
-        textbox(slide, body, x + .15, y + .69, width - .30, height - .75, 15)
-        if connect and index < len(steps) - 1:
-            arrow = slide.shapes.add_shape(MSO_SHAPE.CHEVRON, Inches(x + width + .08),
-                                           Inches(y + height / 2 - .11), Inches(.26), Inches(.22))
-            filled(arrow, BLUE)
+def rule(slide, x, y, width, shade="#D8E1EB", height=.024):
+    filled(slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y),
+                                  Inches(width), Inches(height)), shade)
+
+
+def arrow(slide, x, y, width=.29):
+    filled(slide.shapes.add_shape(MSO_SHAPE.CHEVRON, Inches(x), Inches(y),
+                                  Inches(width), Inches(.27)), BLUE)
+
+
+def vertical_list(slide, items, x, y, width, spacing):
+    for index, (title, detail) in enumerate(items, 1):
+        top = y + (index - 1) * spacing
+        textbox(slide, f"{index:02d}", x, top, .53, .35, 15, BLUE, True)
+        textbox(slide, title, x+.62, top, width-.63, .40, 18, INK, True)
+        textbox(slide, detail, x+.62, top+.43, width-.63, spacing-.46, 15, MUTED)
+        if index < len(items):
+            rule(slide, x+.62, top+spacing-.05, width-.65)
 
 
 def takeaway(slide, value, y=6.19, height=.55):
@@ -135,47 +132,11 @@ def takeaway(slide, value, y=6.19, height=.55):
     textbox(slide, value, .91, y + .085, 11.49, height - .13, 17, INK, True)
 
 
-@lru_cache
-def github_source(filename):
-    try:
-        content = check_output(["git", "show", f"{SOURCE_REVISION}:{filename}"], cwd=ROOT)
-    except (CalledProcessError, FileNotFoundError):
-        url = f"https://raw.githubusercontent.com/yuesiwang-del/brfss-short-sleep/{SOURCE_REVISION}/{filename}"
-        with urlopen(url, timeout=15) as response:
-            content = response.read()
-    return content.decode("utf-8").splitlines()
-
-
-def source_image(slide, folder, filename, first, last, x, y, width, extra=()):
-    source_lines = github_source(filename)
-    numbers = [*range(first, last + 1), *extra]
-    lines = [source_lines[number - 1] for number in numbers]
-    range_label = f"L{first}–L{last}" + "".join(f", L{number}" for number in extra)
-    mono = font_manager.findfont("DejaVu Sans Mono")
-    regular = ImageFont.truetype(mono, 27)
-    header_font = ImageFont.truetype(mono, 24)
-    common_indent = min(len(line) - len(line.lstrip()) for line in lines if line.strip())
-    canvas_width = 1360
-    line_height = 36
-    image = Image.new("RGB", (canvas_width, 79 + line_height * len(lines)), "#F6F8FA")
-    draw = ImageDraw.Draw(image)
-    draw.rectangle((0, 0, canvas_width, 51), fill="#E9F0F7")
-    draw.text((22, 12), f"GitHub  /  {filename}  /  {range_label}", font=header_font, fill="#223953")
-    for index, (number, line) in enumerate(zip(numbers, lines, strict=True)):
-        top = 60 + index * line_height
-        draw.text((21, top), f"{number:>3}", font=regular, fill="#60748a")
-        source = line[common_indent:]
-        size = 27
-        font = regular
-        while draw.textlength(source, font=font) > canvas_width - 112:
-            size -= 1
-            font = ImageFont.truetype(mono, size)
-        draw.text((101, top), source, font=font, fill="#142b45")
-    path = folder / f"source_{Path(filename).stem}_{first}_{last}.png"
-    image.save(path)
+def source_image(slide, filename, first, last, x, y, width, extra=()):
+    path = ROOT / "assets" / "github" / f"{Path(filename).stem}_{first}_{last}.png"
     shape = picture(slide, path, x, y, width)
-    shape.click_action.hyperlink.address = f"{GITHUB}/blob/{SOURCE_REVISION}/{filename}#L{first}-L{numbers[-1]}"
-
+    end = extra[-1] if extra else last
+    shape.click_action.hyperlink.address = f"{GITHUB}/blob/{SOURCE_REVISION}/{filename}#L{first}-L{end}"
 
 
 def table(slide, rows, y, widths, row_height=0.4, size=15, x=0.72):
@@ -345,6 +306,18 @@ def build(folder):
     for key, rows in rates.groupby("variable", sort=False):
         chart_group(key, rows, folder / f"{key}.png")
     chart_sleep(folder / "sleep.png")
+    figure, axes = plt.subplots(figsize=(7, 4.2))
+    eta = np.linspace(-5, 5, 200)
+    axes.plot(eta, 1/(1 + np.exp(-eta)), lw=3, color=BLUE)
+    axes.scatter([0], [0.5], s=75, color=YELLOW, edgecolor=INK, zorder=3)
+    axes.annotate("η = 0  →  p = 50%", (0, .5), xytext=(12, 18), textcoords="offset points")
+    axes.set(xlabel="线性总分 η", ylabel="短睡眠概率 p", ylim=(0, 1.02))
+    axes.yaxis.set_major_formatter(PercentFormatter(1, decimals=0))
+    axes.spines[["top", "right"]].set_visible(False)
+    axes.grid(alpha=.2)
+    figure.tight_layout()
+    figure.savefig(folder / "logit.png", dpi=155)
+    plt.close(figure)
     chart_pca(correlation, pca, folder / "pca.png")
     chart_ranking(contrasts, "difference_pp", "模型估计的短睡眠概率差（百分点）",
                   folder / "contrasts.png", signed=True)
@@ -354,36 +327,47 @@ def build(folder):
     deck = Presentation()
     deck.slide_width, deck.slide_height = Inches(13.333), Inches(7.5)
     slide = slide_for(deck, "应用统计课程项目", "成年人短睡眠的相关因素分析")
-    textbox(slide, "基于 2022 年 BRFSS 问卷数据", .73, 1.65, 11.8, .65, 24, BLUE, True)
-    flow_cards(slide, [
-        (f"{summaries['analysis_rows']:,} 人", "共同分析样本"),
-        (f"{summaries['short_sleep_rate']:.1%}", "报告每天睡眠少于 7 小时"),
-        ("11 个因素", "主成分分析与多因素逻辑回归"),
-    ], 2.72, 1.78, connect=False)
-    takeaway(slide, "同时考虑其他因素后，哪一项与短睡眠的关联最强？", 5.4, .72)
+    rule(slide, .73, 1.62, .84, YELLOW, .075)
+    textbox(slide, "基于 2022 年 BRFSS 问卷数据", .73, 1.96, 6.7, .56, 24, BLUE, True)
+    textbox(slide, "在 11 个因素中，哪一项与短睡眠的关联最强？", .73, 2.83, 6.3, 1.65, 30, INK, True)
+    textbox(slide, "主成分分析  /  多因素逻辑回归", .73, 5.08, 6.5, .48, 19, MUTED)
+    filled(slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(7.6), Inches(1.71),
+                                  Inches(4.95), Inches(4.45)), "#EAF3FB")
+    textbox(slide, f"{summaries['short_sleep_rate']:.1%}", 7.98, 2.17, 4.12, 1.1, 56, BLUE, True)
+    textbox(slide, "受访者报告每天睡眠少于 7 小时", 8.04, 3.66, 3.95, .75, 20, INK)
+    rule(slide, 8.04, 4.72, 3.95)
+    textbox(slide, f"{summaries['analysis_rows']:,} 条完整记录", 8.04, 5.04, 4.0, .55, 18, MUTED)
 
     slide = slide_for(deck, "研究问题与流程", "从原始问卷到整项因素排名")
-    flow_cards(slide, [
-        ("清洗数据", "统一缺失值编码；定义短睡眠。"),
-        ("看各组比例", "先看样本中的原始组间差异。"),
-        ("合成分数", "用 PCA 概括三项自评健康指标。"),
-        ("拟合模型", "同时纳入 11 个因素。"),
-        ("比较与补充", "给整项因素排名；再检查哮喘和拆分健康指标。"),
-    ], 2.18, 2.5)
-    takeaway(slide, "先看样本中的差异，再用同一个模型比较多个因素。", 5.55, .65)
+    textbox(slide, "先看样本差异，\n再用模型解释差异。", .73, 2.24, 4.4, 1.5, 30, BLUE, True)
+    rule(slide, .74, 4.05, 1.15, YELLOW, .07)
+    vertical_list(slide, [
+        ("清洗数据", "处理缺失值，定义短睡眠。"),
+        ("看各组比例", "逐项展示样本中的原始差异。"),
+        ("合成健康分数", "PCA 概括三项自评健康指标。"),
+        ("拟合模型并排名", "纳入 11 个因素，在同一批人上比较。"),
+        ("补充分析", "加入当前哮喘，再单独查看心理、身体不佳天数。"),
+    ], 5.25, 1.55, 7.2, .99)
 
     slide = slide_for(deck, "数据清洗", "每一步从上一步保留的记录中筛选")
     flow = read("sample_flow.csv")
     flow_names = {"raw": "CDC 原始记录", "sleep_hours": "睡眠时长", **TITLES}
     flow_counts = flow.set_index("field").remaining
-    flow_cards(slide, [
-        (f"{flow_counts.at['raw']:,} 条", "CDC 原始问卷记录"),
-        (f"{flow_counts.at['sleep_hours']:,} 条", "睡眠时长有效"),
-        (f"{flow_counts.at['bmi']:,} 条", "原有分析字段齐全"),
-        (f"{flow_counts.at['asthma']:,} 条", "再确认哮喘状态有效；用于所有模型"),
-    ], 1.9, 1.72)
-    source_image(slide, folder, "analysis.py", 108, 110, .72, 4.12, 11.9)
-    takeaway(slide, "同一记录只剔除一次。牙齿脱落字段不参与筛选。", 6.26, .56)
+    stages = [
+        ("原始记录", flow_counts.at["raw"]),
+        ("睡眠时长有效", flow_counts.at["sleep_hours"]),
+        ("原有分析字段齐全", flow_counts.at["bmi"]),
+        ("哮喘状态也有效", flow_counts.at["asthma"]),
+    ]
+    for index, (caption, count) in enumerate(stages):
+        top = 1.71 + index * .97
+        textbox(slide, caption, .75, top, 3.6, .35, 15, MUTED)
+        textbox(slide, f"{count:,}", 4.15, top, 1.3, .37, 15, BLUE, True)
+        rule(slide, .75, top+.44, 4.7 * count / flow_counts.at["raw"], BLUE, .115)
+    textbox(slide, "睡眠如何编码？", 6.1, 1.78, 6.0, .55, 23, INK, True)
+    textbox(slide, "少于 7 小时记为 1，其余记为 0。", 6.1, 2.51, 6.0, .43, 18, MUTED)
+    source_image(slide, "analysis.py", 108, 110, 6.1, 3.16, 6.27)
+    takeaway(slide, "同一条记录最多剔除一次。牙齿脱落字段不参与筛选。", 6.27, .59)
 
     slide = slide_for(deck, "描述统计", "样本里约三分之一报告短睡眠")
     picture(slide, folder / "sleep.png", .64, 1.76, 8.4)
@@ -404,94 +388,99 @@ def build(folder):
                     7.0, 5.0, 5.0, 1.33, 17, MUTED)
 
     slide = slide_for(deck, "主成分分析", "三项自评健康指标之间有多相关？")
-    flow_cards(slide, [
-        ("0.27", "总体健康与心理不佳天数"),
-        ("0.50", "总体健康与身体不佳天数"),
-        ("0.31", "心理不佳天数与身体不佳天数"),
-    ], 1.79, 1.45, connect=False)
-    textbox(slide, "先标准化  z =（原值 − 均值）÷ 标准差", .72, 3.55, 11.9, .33, 17, BLUE, True)
-    textbox(slide, "再计算  r = Σ（两项标准分的乘积）÷ (n − 1)", .72, 4.02, 11.9, .36, 17)
-    source_image(slide, folder, "analysis.py", 114, 116, .72, 4.57, 11.9)
-    takeaway(slide, "例如，心理不佳天数较多的人，平均也倾向于给总体健康打更差的分。", 6.35, .54)
+    table(slide, [
+        ("比较的指标", "Pearson r"),
+        ("总体健康与心理不佳天数", f"{correlation.at['general','mental']:.2f}"),
+        ("总体健康与身体不佳天数", f"{correlation.at['general','physical']:.2f}"),
+        ("心理不佳天数与身体不佳天数", f"{correlation.at['mental','physical']:.2f}"),
+    ], 1.93, [4.63, 1.09], row_height=.63, size=15)
+    textbox(slide, "先把每列换到同一个尺度，再求相关矩阵。", 6.8, 1.88, 5.8, .8, 17)
+    source_image(slide, "analysis.py", 114, 116, 6.8, 3.0, 5.83)
+    textbox(slide, "z =（原值 − 均值）÷ 标准差\n r = Σ（两项标准分的乘积）÷ (n − 1)",
+            .72, 5.09, 11.9, .86, 18, BLUE, True)
+    takeaway(slide, "例如，心理不佳天数越多，总体健康的自评分通常也越差。", 6.29, .56)
 
     slide = slide_for(deck, "主成分分析", "怎么给每个人算综合自评健康分数")
     weights = pca["pc1_weights"]
-    flow_cards(slide, [
-        ("三个标准分", "总体健康、心理不佳天数、身体不佳天数"),
-        ("乘上对应权重", f"{weights['general']:.3f}、{weights['mental']:.3f}、{weights['physical']:.3f}"),
-        ("加总得到分数", "分数越高，综合自评健康越差"),
-    ], 1.85, 1.6)
-    textbox(slide, "权重来自相关矩阵中最大特征值对应的特征向量。", .72, 3.69, 11.9, .38, 17)
-    source_image(slide, folder, "analysis.py", 117, 120, .72, 4.15, 10.75, extra=(136,))
-    takeaway(slide, "举例：标准分为 (0, 1, 0)，综合分数 = 0 + 0.494 × 1 + 0 = 0.494。", 6.31, .57)
+    textbox(slide, "标准分 × 权重，再加总", .73, 1.82, 5.2, .56, 23, BLUE, True)
+    for index, key in enumerate(HEALTH):
+        top = 2.65 + index * .67
+        textbox(slide, TITLES[key], .75, top, 4.0, .4, 19)
+        textbox(slide, f"× {weights[key]:.3f}", 4.4, top, 1.22, .4, 18, BLUE, True)
+        rule(slide, .74, top+.47, 4.8)
+    textbox(slide, "最大特征值对应的向量给出权重。", 5.97, 1.84, 6.54, .56, 17)
+    source_image(slide, "analysis.py", 117, 120, 5.97, 2.52, 6.65, extra=(136,))
+    takeaway(slide, "三个标准分如果是 (0, 1, 0)，合成分数就是 0.494。", 6.23, .6)
 
-    slide = slide_for(deck, "主成分分析", "载荷告诉我们：哪项指标跟综合分数更贴近？")
-    flow_cards(slide, [
-        (f"{pca['pc1_loadings']['general']:.2f}", "总体健康与综合分数"),
-        (f"{pca['pc1_loadings']['mental']:.2f}", "心理不佳天数与综合分数"),
-        (f"{pca['pc1_loadings']['physical']:.2f}", "身体不佳天数与综合分数"),
-    ], 1.8, 1.47, connect=False)
-    textbox(slide, "以身体不佳天数为例", .72, 3.61, 11.9, .45, 18, BLUE, True)
-    flow_cards(slide, [
-        (f"{weights['physical']:.3f}", "计算分数时用的权重"),
-        ("× √1.733", "乘以第一主成分标准差"),
-        ("≈ 0.82", "得到它与综合分数的相关系数"),
-    ], 4.16, 1.45)
-    source_image(slide, folder, "analysis.py", 121, 122, .72, 5.86, 9.1)
+    slide = slide_for(deck, "主成分分析", "载荷有多大，就表示与综合分数有多贴近")
+    textbox(slide, "每项指标与综合分数的相关系数", .74, 1.69, 5.78, .43, 18, BLUE, True)
+    for index, key in enumerate(HEALTH):
+        top = 2.45 + index * .91
+        value = pca["pc1_loadings"][key]
+        textbox(slide, TITLES[key], .75, top, 3.83, .38, 16)
+        textbox(slide, f"{value:.2f}", 4.81, top, .76, .37, 16, ORANGE, True)
+        rule(slide, .75, top+.43, 4.46, "#E6EDF4", .12)
+        rule(slide, .75, top+.43, 4.46*value, BLUE, .12)
+    textbox(slide, "身体不佳天数怎么算？", 6.36, 1.71, 6.0, .54, 21, INK, True)
+    textbox(slide, f"{weights['physical']:.3f} × √1.733 ≈ 0.82", 6.36, 2.54, 6.1, .6, 27, ORANGE, True)
+    textbox(slide, "计算权重 × 第一主成分标准差", 6.36, 3.22, 6.1, .53, 17, MUTED)
+    source_image(slide, "analysis.py", 121, 122, 6.36, 4.18, 6.15)
 
-    slide = slide_for(deck, "主成分分析", "57.8% 是原来三个指标保留下来的方差比例")
+    slide = slide_for(deck, "主成分分析", "57.8% 是综合分数保留下来的方差比例")
     share = pca["explained_variance"][0]
-    flow_cards(slide, [
-        ("3", "三项标准化指标的总方差，1 + 1 + 1"),
-        (f"{3 * share:.3f}", "合成后的第一主成分方差"),
-        (f"{share:.1%}", f"{3 * share:.3f} ÷ 3，保留了略多于一半的差异"),
-    ], 1.86, 1.83)
-    source_image(slide, folder, "analysis.py", 121, 122, .72, 4.16, 11.9)
-    textbox(slide, f"KMO = {pca['kmo']:.3f}。Bartlett 球形检验 χ²({pca['bartlett_df']}) = "
-            f"{pca['bartlett_chi2']:,.1f}，p {pca['bartlett_p']}。",
-            .72, 5.81, 11.8, .68, 17, MUTED)
+    textbox(slide, f"{share:.1%}", .73, 1.65, 5.37, 1.28, 62, BLUE, True)
+    rule(slide, .75, 3.03, 5.16, "#E7EEF5", .21)
+    rule(slide, .75, 3.03, 5.16*share, BLUE, .21)
+    textbox(slide, f"{3 * share:.3f} ÷ 3", .75, 3.7, 5.4, .59, 24, INK, True)
+    textbox(slide, "合成分数的方差 ÷ 三项标准化指标的总方差", .75, 4.49, 5.22, .91, 17, MUTED)
+    source_image(slide, "analysis.py", 121, 122, 6.45, 2.43, 6.02)
+    textbox(slide, f"KMO = {pca['kmo']:.3f}；Bartlett 球形检验 p {pca['bartlett_p']}。",
+            6.45, 4.48, 6.02, .58, 17, MUTED)
+    takeaway(slide, "用一列概括三项自评健康指标，保留了略多于一半的样本差异。", 6.14, .61)
 
     slide = slide_for(deck, "主成分分析", "三项指标如何合成一个分数")
     picture(slide, folder / "pca.png", 1.75, 1.59, 9.75)
 
     slide = slide_for(deck, "逻辑回归", "从问卷的 0 和 1 到模型估计的概率")
-    flow_cards(slide, [
-        ("定义结果", "少于 7 小时记 1；至少 7 小时记 0。"),
-        ("一起拟合", "综合健康分数和另外 10 个因素一起进入模型。"),
-        ("比较两个条件", "固定其他因素，只改一项；算两次概率后相减。"),
-    ], 1.92, 1.88)
-    source_image(slide, folder, "analysis.py", 148, 152, .72, 4.2, 10.7)
-    textbox(slide, "健康分数和体重指数保留连续取值；就业和年龄组按类别进入模型。",
-            .72, 6.42, 11.8, .44, 16, MUTED)
+    vertical_list(slide, [
+        ("定义结果", "少于 7 小时记 1，至少 7 小时记 0。"),
+        ("一起拟合", "综合健康分数与另外十个因素一起进入模型。"),
+        ("做两次计算", "其他条件固定，只改一个因素，再把概率相减。"),
+    ], .72, 1.67, 4.48, 1.38)
+    source_image(slide, "analysis.py", 148, 152, 5.46, 2.23, 7.15)
+    textbox(slide, "主模型保留全部类别。健康分数和 BMI 按连续数值使用。",
+            5.47, 4.43, 7.13, .76, 17, MUTED)
 
     slide = slide_for(deck, "逻辑回归", "同一套系数，代入每个人自己的取值")
-    flow_cards(slide, [
-        ("输入各人的取值", "例如健康分数、体重指数、就业类别"),
-        ("算出 η", "截距 + 每项取值 × 对应系数"),
-        ("转换成概率", "p = 1 / (1 + exp(−η))"),
-    ], 2.0, 1.92)
-    textbox(slide, "ηᵢ = β₀ + β₁xᵢ₁ + β₂xᵢ₂ + … + βₖxᵢₖ", .72, 4.32, 11.8, .56, 25, BLUE, True)
-    takeaway(slide, "不同受访者用自己的取值，但共享同一套回归系数。", 5.77, .67)
+    textbox(slide, "先把每一项乘上系数", .72, 1.8, 6.3, .56, 22, BLUE, True)
+    textbox(slide, "ηᵢ = β₀ + β₁xᵢ₁ + β₂xᵢ₂ + … + βₖxᵢₖ", .72, 2.56, 6.7, .61, 20)
+    filled(slide.shapes.add_shape(MSO_SHAPE.DOWN_ARROW, Inches(.80), Inches(3.36), Inches(.34), Inches(.55)), BLUE)
+    textbox(slide, "再把总分换成概率", .72, 4.27, 6.3, .55, 22, BLUE, True)
+    textbox(slide, "pᵢ = 1 / (1 + exp(−ηᵢ))", .72, 5.00, 6.65, .6, 22)
+    picture(slide, folder / "logit.png", 7.05, 2.01, 5.5)
+    textbox(slide, "同一套系数，用不同人的取值算出各自的短睡眠概率。", 7.08, 5.44, 5.36, .68, 15, MUTED)
 
     slide = slide_for(deck, "逻辑回归", "用真实的 0 和 1 求出系数")
-    flow_cards(slide, [
-        ("试一组系数", "给每个人算一个短睡眠概率 p。"),
-        ("对照实际回答", "短睡眠看 p；非短睡眠看 1 − p。"),
-        ("让得分最高", "反复调系数；这是最大似然估计。"),
-    ], 1.82, 1.66)
+    textbox(slide, "猜一套系数后，对照两种真实答案", .72, 1.72, 5.45, .74, 20, BLUE, True)
+    table(slide, [("真实回答", "看模型给的概率"), ("1｜短睡眠", "p"), ("0｜非短睡眠", "1 − p")],
+          2.58, [2.02, 2.53], row_height=.62, size=16)
+    source_image(slide, "analysis.py", 152, 154, 5.54, 2.07, 6.97)
+    textbox(slide, "反复调系数，使所有真实回答的总得分最高。", 5.55, 4.03, 6.88, .76, 18, MUTED)
     textbox(slide, "对数似然 ℓ(β) = Σᵢ [yᵢ log(pᵢ) + (1 − yᵢ) log(1 − pᵢ)]",
-            .72, 3.84, 11.8, .49, 20, BLUE, True)
-    source_image(slide, folder, "analysis.py", 152, 154, .72, 4.54, 11.9)
-    takeaway(slide, "健康分数的模型系数是 0.258。它是对数优势的变化，概率还要经过上页的转换。", 6.28, .58)
+            .72, 5.26, 11.8, .57, 19, BLUE, True)
+    takeaway(slide, "这一步叫最大似然估计，得到所有人共用的一套系数。", 6.26, .57)
 
     slide = slide_for(deck, "逻辑回归", "固定其他条件，只改变健康分数")
-    flow_cards(slide, [
-        (f"{health.baseline_probability:.2%}", "放入第 25 百分位的健康分数"),
-        (f"{health.comparison_probability:.2%}", "换成第 75 百分位的健康分数"),
-        (f"{health.difference_pp:+.2f} 个百分点", "相减得到模型估计的概率差"),
-    ], 1.93, 1.67)
-    source_image(slide, folder, "analysis.py", 174, 177, .72, 4.03, 11.9)
-    takeaway(slide, "两次计算使用同一套系数。年龄、就业等其他条件固定。", 6.27, .57)
+    textbox(slide, f"{health.baseline_probability:.2%}", .75, 1.87, 3.65, .8, 37, BLUE, True)
+    textbox(slide, "健康分数第 25 百分位", .77, 2.83, 3.5, .45, 16, MUTED)
+    arrow(slide, 4.07, 2.31, .44)
+    textbox(slide, f"{health.comparison_probability:.2%}", 4.98, 1.87, 3.55, .8, 37, BLUE, True)
+    textbox(slide, "健康分数第 75 百分位", 5.0, 2.83, 3.56, .45, 16, MUTED)
+    textbox(slide, f"{health.difference_pp:+.2f}", 9.3, 1.87, 3.2, .8, 37, ORANGE, True)
+    textbox(slide, "个百分点", 9.34, 2.83, 2.8, .45, 16, MUTED)
+    rule(slide, .75, 3.56, 11.85)
+    source_image(slide, "analysis.py", 174, 177, .75, 3.92, 8.7)
+    textbox(slide, "两次计算使用同一套系数。年龄、就业等其他条件固定。", .75, 6.39, 11.8, .38, 16, MUTED)
 
     slide = slide_for(deck, "从组别比较到因素排名", "开始时，每个因素先展示一对比较")
     picture(slide, folder / "contrasts.png", .66, 1.58, 9.1)
@@ -515,15 +504,15 @@ def build(folder):
          6.48)
 
     slide = slide_for(deck, "主结果｜整项因素排名", "去掉谁后，模型和问卷答案最不吻合？")
-    flow_cards(slide, [
-        ("完整模型", "同一批 299,943 人，纳入 11 项。"),
-        ("拿掉一个因素", "例如就业的所有类别一起移除。"),
-        ("重新拟合并比较", "重估剩余系数；拟合降得越多，排名越靠前。"),
-    ], 1.84, 1.72)
+    vertical_list(slide, [
+        ("先拟合完整模型", "同一批 299,943 人，纳入 11 项。"),
+        ("拿掉一个完整因素", "例如就业的全部类别一起移除。"),
+        ("重拟合，比较差距", "用同一批人重新估计剩余系数。"),
+    ], .72, 1.73, 5.11, 1.19)
+    source_image(slide, "factor_importance.py", 22, 24, 5.9, 2.38, 6.7)
     textbox(slide, "拟合损失 = 完整模型对数似然 − 去掉该因素后的对数似然",
-            .72, 3.82, 11.8, .56, 20, BLUE, True)
-    source_image(slide, folder, "factor_importance.py", 22, 24, .72, 4.49, 11.9)
-    takeaway(slide, "11 次比较用同一批受访者，每次只改模型中的一个完整因素。", 6.28, .56)
+            .72, 5.45, 11.8, .54, 19, BLUE, True)
+    takeaway(slide, "拟合掉得最多的，就是在同时考虑其他因素后贡献最大的那项。", 6.28, .56)
 
     slide = slide_for(deck, "主结果｜整项因素排名", "综合自评健康分数排第一")
     picture(slide, folder / "ranking.png", .64, 1.58, 9.55)
@@ -550,12 +539,15 @@ def build(folder):
             .72, 4.35, 11.8, 1.0, 21)
 
     slide = slide_for(deck, "结论与局限", "同时考虑其他因素后，综合健康的关联最突出")
-    flow_cards(slide, [
-        ("整体排名第一", "拿掉综合自评健康分数后，主模型的拟合变差最多。"),
-        ("+6.19 个百分点", "健康分数 P75 对 P25 的短睡眠概率估计差。"),
-        ("两项补充", "加入哮喘后差值变化不大；拆分后心理不佳天数的估计差更大。"),
-    ], 2.08, 2.19, connect=False)
-    takeaway(slide, "健康和睡眠来自同一次自报调查，结果描述样本关联，无法判断先后。", 5.45, .72)
+    textbox(slide, "第 1", .72, 1.84, 3.6, 1.02, 51, BLUE, True)
+    textbox(slide, "综合自评健康分数", .73, 3.12, 4.27, .61, 25, INK, True)
+    textbox(slide, "拿掉后，主模型的拟合变差最多。", .73, 4.08, 4.05, .97, 18, MUTED)
+    vertical_list(slide, [
+        ("具体差距：+6.19 个百分点", "比较健康分数 P75 和 P25，固定其他条件。"),
+        ("加入当前哮喘", "健康分数的概率差只从 6.19 变为 6.05。"),
+        ("拆开心理和身体指标", "同样从 0 天比到 10 天，心理不佳天数的估计差更大。"),
+    ], 5.13, 1.83, 7.35, 1.21)
+    takeaway(slide, "健康和睡眠是同一次自报调查，结果描述样本关联。", 6.13, .64)
 
     slide = slide_for(deck, "资料来源", "数据、课件与可复现材料")
     link(slide, "CDC 2022 年 BRFSS 数据与文档", "https://www.cdc.gov/brfss/annual_data/annual_2022.html", 2.01)

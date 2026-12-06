@@ -17,7 +17,7 @@ python presentation.py
 
 `short_sleep_presentation.pptx` 是可编辑的英文课堂展示。原始数据由脚本下载，仓库包含生成的汇总表、图和演示文件。
 
-可编辑的中文版为 [short_sleep_presentation_zh.pptx](short_sleep_presentation_zh.pptx)。中文字形需安装 Noto Sans CJK 或文泉驿正黑。运行 `python presentation_zh.py` 可用现有统计结果重建中文版。正文第 5–8 页以四宫格展示全部 15 张组内比例图，最后一页保留三图和读图说明。中文版复用用户提供的澳门科技大学页眉，代码图从固定 GitHub 版本读取源文件行并渲染，每张代码图可点击查看对应源码。
+可编辑的中文版为 [short_sleep_presentation_zh.pptx](short_sleep_presentation_zh.pptx)。中文字形需安装 Noto Sans CJK 或文泉驿正黑。运行 `python presentation_zh.py` 可用现有统计结果重建中文版。正文第 5–8 页以四宫格展示全部 15 张组内比例图，最后一页保留三图和读图说明。中文版复用用户提供的澳门科技大学页眉，代码截图使用固定 GitHub 版本页面提供的高亮 HTML 和浅色主题样式，每张可点击查看对应源码。
 
 ## 数据与分析
 
