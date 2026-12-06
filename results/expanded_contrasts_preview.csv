@@ -1,0 +1,61 @@
+variable,factor,reference,level,probability,reference_probability,difference_pp
+health_pc,Health score (PC1),-0.8827966160389691,-0.8827966160389691,0.215152,0.215152,0.000000
+health_pc,Health score (PC1),-0.8827966160389691,0.41590291426166165,0.277094,0.215152,6.194228
+age,Age group,65–69,18–24,0.241954,0.241747,0.020756
+age,Age group,65–69,25–29,0.268148,0.241747,2.640155
+age,Age group,65–69,30–34,0.293164,0.241747,5.141679
+age,Age group,65–69,35–39,0.299211,0.241747,5.746469
+age,Age group,65–69,40–44,0.285990,0.241747,4.424354
+age,Age group,65–69,45–49,0.289427,0.241747,4.768002
+age,Age group,65–69,50–54,0.289630,0.241747,4.788366
+age,Age group,65–69,55–59,0.279313,0.241747,3.756588
+age,Age group,65–69,60–64,0.258818,0.241747,1.707074
+age,Age group,65–69,65–69,0.241747,0.241747,0.000000
+age,Age group,65–69,70–74,0.226203,0.241747,-1.554358
+age,Age group,65–69,75–79,0.206993,0.241747,-3.475403
+age,Age group,65–69,80+,0.180166,0.241747,-6.158054
+smoking,Smoking,Never,Current daily,0.292719,0.241747,5.097271
+smoking,Smoking,Never,Current some days,0.282332,0.241747,4.058478
+smoking,Smoking,Never,Former,0.245311,0.241747,0.356373
+smoking,Smoking,Never,Never,0.241747,0.241747,0.000000
+education,Education,College graduate,No schooling or kindergarten,0.247094,0.241747,0.534759
+education,Education,College graduate,Grades 1–8,0.238768,0.241747,-0.297910
+education,Education,College graduate,Grades 9–11,0.278903,0.241747,3.715603
+education,Education,College graduate,High school diploma or GED,0.285209,0.241747,4.346250
+education,Education,College graduate,Some college or technical school,0.289697,0.241747,4.795033
+education,Education,College graduate,College graduate,0.241747,0.241747,0.000000
+children,Children in household,0,0,0.241747,0.241747,0.000000
+children,Children in household,0,1,0.276021,0.241747,3.427379
+children,Children in household,0,2,0.282694,0.241747,4.094720
+children,Children in household,0,3+,0.310948,0.241747,6.920111
+marital,Marital status,Married,Married,0.241747,0.241747,0.000000
+marital,Marital status,Married,Divorced,0.290601,0.241747,4.885409
+marital,Marital status,Married,Widowed,0.289669,0.241747,4.792234
+marital,Marital status,Married,Separated,0.309198,0.241747,6.745097
+marital,Marital status,Married,Never married,0.277883,0.241747,3.613651
+marital,Marital status,Married,Unmarried couple,0.243672,0.241747,0.192476
+employment,Employment,Wage employee,Wage employee,0.241747,0.241747,0.000000
+employment,Employment,Wage employee,Self-employed,0.212780,0.241747,-2.896638
+employment,Employment,Wage employee,Out of work ≥1 year,0.222214,0.241747,-1.953261
+employment,Employment,Wage employee,Out of work <1 year,0.218391,0.241747,-2.335595
+employment,Employment,Wage employee,Homemaker,0.204084,0.241747,-3.766320
+employment,Employment,Wage employee,Student,0.207774,0.241747,-3.397325
+employment,Employment,Wage employee,Retired,0.187934,0.241747,-5.381306
+employment,Employment,Wage employee,Unable to work,0.217379,0.241747,-2.436734
+sex,Recorded sex,Female,Male,0.257551,0.241747,1.580381
+sex,Recorded sex,Female,Female,0.241747,0.241747,0.000000
+exercise,Exercise in past month,Yes,Yes,0.241747,0.241747,0.000000
+exercise,Exercise in past month,Yes,No,0.256630,0.241747,1.488321
+bmi,BMI,24.33,24.33,0.236004,0.236004,0.000000
+bmi,BMI,24.33,31.93,0.250112,0.236004,1.410808
+income,Household income,75–<100k,<10k,0.243276,0.235475,0.780136
+income,Household income,75–<100k,10–<15k,0.244267,0.235475,0.879222
+income,Household income,75–<100k,15–<20k,0.245050,0.235475,0.957559
+income,Household income,75–<100k,20–<25k,0.248689,0.235475,1.321447
+income,Household income,75–<100k,25–<35k,0.245396,0.235475,0.992097
+income,Household income,75–<100k,35–<50k,0.245267,0.235475,0.979211
+income,Household income,75–<100k,50–<75k,0.241747,0.235475,0.627225
+income,Household income,75–<100k,75–<100k,0.235475,0.235475,0.000000
+income,Household income,75–<100k,100–<150k,0.230802,0.235475,-0.467277
+income,Household income,75–<100k,150–<200k,0.224062,0.235475,-1.141284
+income,Household income,75–<100k,200k+,0.214983,0.235475,-2.049173
