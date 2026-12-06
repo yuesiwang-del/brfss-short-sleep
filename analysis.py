@@ -256,6 +256,44 @@ def plot_group_rates(rates, destination):
         plt.close(fig)
 
 
+def plot_health_overview(rates, destination):
+    paper, ink, teal = "#f6f6f0", "#172c35", "#176e67"
+    figure, panels = plt.subplots(2, 2, figsize=(12, 7.2), sharey=True)
+    figure.patch.set_facecolor(paper)
+    figure.subplots_adjust(left=0.10, right=0.96, bottom=0.13, top=0.82,
+                           hspace=0.55, wspace=0.18)
+    figure.text(0.07, 0.935, "Self-rated health and short sleep", size=24, weight="bold", color=ink)
+    figure.text(0.07, 0.885, "Unadjusted short-sleep percentage within each group", size=13, color=ink)
+    figure.text(0.10, 0.04, "The three original measures feed into the PC1 score. A higher score reflects poorer self-rated health.",
+                size=11, color=ink)
+    for key, axes in zip([*HEALTH, "health_pc"], panels.flat):
+        rows = rates.loc[rates.variable.eq(key)]
+        labels = rows.group
+        title = NAMES[key]
+        color = teal
+        if key == "health_pc":
+            labels = [f"Q{number}" for number in range(1, len(rows) + 1)]
+            title = "Combined health score (PC1)"
+            color = "#995028"
+            axes.set_xlabel("Score groups from lowest to highest", color=ink, labelpad=8)
+        positions = range(len(rows))
+        axes.set_facecolor(paper)
+        axes.set_xticks(positions, labels)
+        axes.plot(positions, rows.short_sleep_rate, color=color, marker="o", lw=2.5, zorder=3)
+        for index, value in enumerate(rows.short_sleep_rate):
+            axes.annotate(f"{value:.1%}", (index, value), xytext=(0, 9),
+                          textcoords="offset points", ha="center", weight="bold", color=ink)
+        axes.set_title(title, loc="left", fontsize=14, weight="bold", color=ink, pad=10)
+        axes.set_ylim(0, 0.62)
+        axes.set_yticks(np.linspace(0, 0.6, 4))
+        axes.yaxis.set_major_formatter(PercentFormatter(1, decimals=0))
+        axes.grid(axis="y", color="#dce4df")
+        axes.spines[["top", "right", "left"]].set_visible(False)
+        axes.tick_params(length=0, pad=7, labelcolor=ink)
+    figure.savefig(destination / "health_short_sleep_overview.png", dpi=160, facecolor=paper)
+    plt.close(figure)
+
+
 def make_charts(sleep_counts, contrasts, destination):
     hours = sleep_counts.set_index("hours").n
     figure, axes = plt.subplots(figsize=(9, 4))
@@ -330,6 +368,7 @@ def run(archive, destination):
     (destination / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
     make_charts(sleep_counts, contrasts, destination)
     plot_group_rates(rates, destination)
+    plot_health_overview(rates, destination)
 
 
 if __name__ == "__main__":
