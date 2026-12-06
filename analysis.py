@@ -256,41 +256,33 @@ def plot_group_rates(rates, destination):
         plt.close(fig)
 
 
-def plot_health_overview(rates, destination):
+def plot_pca_summary(correlation, pca, destination):
     paper, ink, teal = "#f6f6f0", "#172c35", "#176e67"
-    figure, panels = plt.subplots(2, 2, figsize=(12, 7.2), sharey=True)
-    figure.patch.set_facecolor(paper)
-    figure.subplots_adjust(left=0.10, right=0.96, bottom=0.13, top=0.82,
-                           hspace=0.55, wspace=0.18)
-    figure.text(0.07, 0.935, "Self-rated health and short sleep", size=24, weight="bold", color=ink)
-    figure.text(0.07, 0.885, "Unadjusted short-sleep percentage within each group", size=13, color=ink)
-    figure.text(0.10, 0.04, "The three original measures feed into the PC1 score. A higher score reflects poorer self-rated health.",
-                size=11, color=ink)
-    for key, axes in zip([*HEALTH, "health_pc"], panels.flat):
-        rows = rates.loc[rates.variable.eq(key)]
-        labels = rows.group
-        title = NAMES[key]
-        color = teal
-        if key == "health_pc":
-            labels = [f"Q{number}" for number in range(1, len(rows) + 1)]
-            title = "Combined health score (PC1)"
-            color = "#995028"
-            axes.set_xlabel("Score groups from lowest to highest", color=ink, labelpad=8)
-        positions = range(len(rows))
-        axes.set_facecolor(paper)
-        axes.set_xticks(positions, labels)
-        axes.plot(positions, rows.short_sleep_rate, color=color, marker="o", lw=2.5, zorder=3)
-        for index, value in enumerate(rows.short_sleep_rate):
-            axes.annotate(f"{value:.1%}", (index, value), xytext=(0, 9),
-                          textcoords="offset points", ha="center", weight="bold", color=ink)
-        axes.set_title(title, loc="left", fontsize=14, weight="bold", color=ink, pad=10)
-        axes.set_ylim(0, 0.62)
-        axes.set_yticks(np.linspace(0, 0.6, 4))
-        axes.yaxis.set_major_formatter(PercentFormatter(1, decimals=0))
-        axes.grid(axis="y", color="#dce4df")
-        axes.spines[["top", "right", "left"]].set_visible(False)
-        axes.tick_params(length=0, pad=7, labelcolor=ink)
-    figure.savefig(destination / "health_short_sleep_overview.png", dpi=160, facecolor=paper)
+    figure = plt.figure(figsize=(12, 5.5), facecolor=paper)
+    figure.text(0.07, 0.87, "Three health measures, one PCA score",
+                size=25, weight="bold", color=ink)
+    figure.text(0.07, 0.72, "Pairwise correlations", size=17, weight="bold", color=ink)
+    figure.text(0.58, 0.72, "PC1 loadings", size=17, weight="bold", color=ink)
+    pairs = [
+        ("General health · Mental health days", "general", "mental"),
+        ("General health · Physical health days", "general", "physical"),
+        ("Mental health days · Physical health days", "mental", "physical"),
+    ]
+    for y, (label, first, second) in zip((0.60, 0.50, 0.40), pairs):
+        figure.text(0.07, y, label, size=13, color=ink)
+        figure.text(0.48, y, f"{correlation.at[first, second]:.2f}",
+                    size=15, weight="bold", color=teal, ha="right")
+    for y, key in zip((0.60, 0.50, 0.40), HEALTH):
+        figure.text(0.58, y, NAMES[key], size=13, color=ink)
+        figure.text(0.93, y, f"{pca['pc1_loadings'][key]:.2f}",
+                    size=15, weight="bold", color=teal, ha="right")
+    figure.add_artist(plt.Line2D((0.07, 0.93), (0.32, 0.32), color="#cbdad1", lw=1.2))
+    figure.text(0.07, 0.15, f"{pca['explained_variance'][0]:.1%}",
+                size=39, weight="bold", color=teal)
+    figure.text(0.28, 0.188, "Variance explained by PC1", size=18, weight="bold", color=ink)
+    figure.text(0.28, 0.125, "First component variance ÷ total variance of the three standardized inputs",
+                size=12, color=ink)
+    figure.savefig(destination / "pca_health_preview.png", dpi=150, facecolor=paper)
     plt.close(figure)
 
 
@@ -368,7 +360,7 @@ def run(archive, destination):
     (destination / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
     make_charts(sleep_counts, contrasts, destination)
     plot_group_rates(rates, destination)
-    plot_health_overview(rates, destination)
+    plot_pca_summary(correlation, pca, destination)
 
 
 if __name__ == "__main__":
