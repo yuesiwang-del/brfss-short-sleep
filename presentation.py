@@ -139,6 +139,7 @@ def build():
     slide = slide_for(deck, "Descriptive results", f"{summary['short_sleep_rate']:.1%} of the analyzed sample reported short sleep")
     picture(slide, "sleep_distribution.png", 0.65, 1.95, 8.2)
     text(slide, f"{summary['short_sleep_n']:,} respondents", 9.15, 2.13, 3.6, 0.56, 22, TEAL, True)
+    text(slide, "Yellow: <7 hours  •  Blue: 7 hours or more", 0.69, 6.20, 7.84, 0.46, 13, MUTED)
     text(slide, "Unadjusted rates by household children", 9.15, 3.0, 3.6, 0.8, 19, INK, True)
     groups = rates[rates.variable == "children"]
     text(slide, "\n".join(f"{row.group}     {row.short_sleep_rate:.1%}" for row in groups.itertuples()),

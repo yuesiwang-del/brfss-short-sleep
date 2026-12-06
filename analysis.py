@@ -21,6 +21,7 @@ from scipy.stats import chi2
 ROOT = Path(__file__).resolve().parent
 DATA_URL = "https://www.cdc.gov/brfss/annual_data/2022/files/LLCP2022XPT.zip"
 HEALTH = ["general", "mental", "physical"]
+BAR_BLUE, BAR_YELLOW = "#32659d", "#e6b841"
 NAMES = {
     "general": "Self-rated general health",
     "mental": "Poor mental health days",
@@ -258,7 +259,8 @@ def plot_group_rates(rates, destination):
             axes.spines[["top", "right"]].set_visible(False)
         else:
             heights = rows.short_sleep_rate.fillna(0)
-            bars = axes.barh(rows.group, heights, color="#20756e")
+            colors = [(BAR_BLUE, BAR_YELLOW)[index % 2] for index in range(len(rows))]
+            bars = axes.barh(rows.group, heights, color=colors)
             labels = [f"{rate:.1%}" if pd.notna(rate) else "No records" for rate in rows.short_sleep_rate]
             axes.bar_label(bars, labels=labels, padding=4, fontsize=9)
             axes.invert_yaxis()
@@ -350,7 +352,7 @@ def plot_pca_summary(correlation, pca, destination):
 def make_charts(sleep_counts, contrasts, destination):
     hours = sleep_counts.set_index("hours").n
     figure, axes = plt.subplots(figsize=(9, 4))
-    axes.bar(hours.index, hours, color=["#cc6344" if hour < 7 else "#20756e" for hour in hours.index])
+    axes.bar(hours.index, hours, color=[BAR_YELLOW if hour < 7 else BAR_BLUE for hour in hours.index])
     axes.set(xlabel="Self-reported sleep (hours per 24 hours)", ylabel="Respondents",
              xticks=[1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23])
     axes.spines[["top", "right"]].set_visible(False)
@@ -361,7 +363,7 @@ def make_charts(sleep_counts, contrasts, destination):
     figure, axes = plt.subplots(figsize=(9, 4.8))
     ordered = contrasts.iloc[::-1]
     axes.barh(ordered.factor, ordered.difference_pp,
-              color=["#cc6344" if item < 0 else "#20756e" for item in ordered.difference_pp])
+              color=[BAR_YELLOW if item < 0 else BAR_BLUE for item in ordered.difference_pp])
     axes.axvline(0, color="#283d42", linewidth=0.8)
     axes.set_xlabel("Estimated short-sleep probability difference (percentage points)")
     axes.spines[["top", "right", "left"]].set_visible(False)
