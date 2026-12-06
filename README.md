@@ -12,6 +12,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 python analysis.py
 python factor_importance.py
+python model_checks.py
 python presentation.py
 ```
 
@@ -43,6 +44,10 @@ python presentation.py
 ### 比较整个因素对模型拟合的贡献
 
 运行 `python factor_importance.py`。依次删掉一个完整因素对应的所有模型项，每次用同一批 299,943 条记录重新拟合其余因素。用「完整模型的对数似然 − 删去该因素后重新拟合的对数似然」衡量样本内拟合损失。数值越大，说明在已纳入其他因素的情况下，这项变量为模型拟合提供的额外信息越多。这个排名使用同一套似然口径。样本内拟合损失可能受各因素参数数量和编码方式影响。损失最大的是综合健康分数（2,869.75），其次为年龄组（445.20）和教育程度（350.13）。[结果表](results/factor_fit_contribution.csv)
+
+### 结果精度与模型区分度
+
+[调整后概率差及 95% 置信区间](results/adjusted_contrasts_ci.csv) 按普通逻辑回归的系数协方差，以 delta 方法计算两个模型概率之差的标准误。区间以选定的比较条件和已拟合的 PCA 分数为条件，采用未加权模型的标准误。ROC AUC 则使用 [独立留出的 20% 测试记录](results/model_checks.json)，按短睡眠状态分层抽样。PCA 的标准化和计算权重也在 80% 的训练记录上估计。AUC 的用途是描述模型区分度；整项因素排名继续使用拟合损失。
 
 ### 哮喘补充分析
 

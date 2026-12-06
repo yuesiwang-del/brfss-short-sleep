@@ -252,6 +252,38 @@ def chart_ranking(frame, key, axis_label, path, signed=False):
     plt.close(figure)
 
 
+def chart_intervals(intervals, path):
+    figure, axes = plt.subplots(figsize=(9.4, 5.05))
+    estimates = intervals.difference_pp.to_numpy()
+    bounds = np.vstack((estimates - intervals.ci95_lower_pp,
+                        intervals.ci95_upper_pp - estimates))
+    positions = np.arange(len(intervals))
+    axes.axvline(0, color=MUTED, linestyle="--", linewidth=1)
+    axes.errorbar(estimates, positions, xerr=bounds, fmt="o", color=BLUE,
+                  ecolor=BLUE, capsize=4, markersize=6, linewidth=1.4)
+    axes.set(yticks=positions, yticklabels=[TITLES[key] for key in intervals.variable],
+             xlabel="模型估计的短睡眠概率差（百分点）")
+    axes.invert_yaxis()
+    axes.grid(axis="x", color="#e7edf3")
+    axes.spines[["top", "right", "left"]].set_visible(False)
+    figure.tight_layout()
+    figure.savefig(path, dpi=155)
+    plt.close(figure)
+
+
+def chart_roc(roc, path):
+    figure, axes = plt.subplots(figsize=(7.4, 4.95))
+    axes.plot(roc.false_positive_rate, roc.true_positive_rate, color=BLUE, linewidth=2.7)
+    axes.plot([0, 1], [0, 1], color=MUTED, linestyle="--", linewidth=1.2, label="随机排序")
+    axes.set(xlim=(0, 1), ylim=(0, 1.02), xlabel="误报率", ylabel="检出率")
+    axes.legend(frameon=False, loc="lower right")
+    axes.grid(color="#e7edf3")
+    axes.spines[["top", "right"]].set_visible(False)
+    figure.tight_layout()
+    figure.savefig(path, dpi=155)
+    plt.close(figure)
+
+
 def chart_pca(correlation, pca, path):
     figure = plt.figure(figsize=(12, 6.6), facecolor="#f6f6f0")
     figure.text(.07, .89, "三项健康指标，一个综合自评健康分数", fontsize=25, weight="bold", color=INK)
@@ -299,6 +331,11 @@ def build(folder):
     correlation = read("health_correlations.csv", index_col=0)
     contrasts = read("adjusted_contrasts.csv")
     ranking = read("factor_fit_contribution.csv")
+    intervals = read("adjusted_contrasts_ci.csv")
+    health_ci = intervals.loc[intervals.variable.eq("health_pc")].iloc[0]
+    checks = json.loads((RESULTS / "model_checks.json").read_text())
+    chart_intervals(intervals, folder / "intervals.png")
+    chart_roc(read("held_out_roc.csv"), folder / "roc.png")
     expanded = read("expanded_contrasts_preview.csv", dtype={"level": str})
     health = contrasts.loc[contrasts.variable.eq("health_pc")].iloc[0]
     asthma = summaries["asthma_sensitivity"]
@@ -519,6 +556,26 @@ def build(folder):
     textbox(slide, f"{ranking.iloc[0].log_likelihood_loss:,.1f}", 10.33, 2.09, 2.9, .68, 27, BLUE, True)
     textbox(slide, "拿掉综合健康分数后的拟合损失。年龄第二，教育程度第三。",
             10.33, 3.18, 2.65, 1.98, 18)
+
+    slide = slide_for(deck, "结果精度", "估计差有多精确？看 95% 置信区间")
+    picture(slide, folder / "intervals.png", .62, 1.61, 8.9)
+    textbox(slide, "健康分数 P75 对 P25", 9.76, 1.88, 3.0, .75, 19, BLUE, True)
+    textbox(slide, f"+{health_ci.difference_pp:.2f} 个百分点", 9.76, 2.67, 3.0, .66, 21, INK, True)
+    textbox(slide, f"95% 区间：{health_ci.ci95_lower_pp:.2f} 至 {health_ci.ci95_upper_pp:.2f} 个百分点",
+            9.76, 3.47, 3.0, 1.13, 17)
+    textbox(slide, "点是估计差，横线是区间。区间越窄，估计越精确。", 9.76, 4.8, 3.0, 1.05, 16, MUTED)
+    textbox(slide, "区间根据普通逻辑回归的系数不确定性计算，分数和比较条件视为固定。",
+            .72, 6.68, 11.8, .32, 13, MUTED)
+
+    slide = slide_for(deck, "模型检查", "AUC 衡量模型能否区分短睡眠和非短睡眠")
+    picture(slide, folder / "roc.png", .69, 1.7, 7.45)
+    textbox(slide, f"AUC  {checks['roc_auc']:.3f}", 8.41, 2.01, 4.18, .71, 32, BLUE, True)
+    textbox(slide, f"测试集：{checks['test_rows']:,} 人。模型和 PCA 都只用另外 80% 的记录训练。",
+            8.41, 3.03, 4.12, 1.25, 17)
+    textbox(slide, "随机抽一位短睡眠者和一位非短睡眠者，AUC 反映模型把前者排在更高风险的能力。",
+            8.41, 4.49, 4.12, 1.6, 17, MUTED)
+    textbox(slide, "0.50 对应随机排序。AUC 是整个模型的区分度，因素排名用前一页的方法。",
+            .72, 6.79, 11.8, .30, 13, MUTED)
 
     slide = slide_for(deck, "补充分析｜哮喘", "把当前哮喘单独加进回归")
     picture(slide, folder / "asthma.png", .65, 2.0, 6.55)

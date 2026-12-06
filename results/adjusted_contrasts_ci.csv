@@ -1,0 +1,12 @@
+factor,variable,baseline,comparison,difference_pp,se_pp,ci95_lower_pp,ci95_upper_pp
+Health score (PC1),health_pc,-0.8827966160389691,0.41590291426166165,6.194264,0.105221,5.988034,6.400494
+Age group,age,65–69,35–39,5.746505,0.446552,4.871279,6.621732
+Smoking,smoking,Never,Current daily,5.097294,0.300296,4.508725,5.685863
+Education,education,College graduate,High school diploma or GED,4.346265,0.227981,3.899430,4.793099
+Children in household,children,0,2,4.094742,0.309655,3.487829,4.701655
+Marital status,marital,Married,Never married,3.613679,0.264473,3.095322,4.132036
+Employment,employment,Wage employee,Unable to work,-2.436744,0.345014,-3.112959,-1.760529
+Recorded sex,sex,Female,Male,1.580389,0.158714,1.269315,1.891464
+Exercise in past month,exercise,Yes,No,1.488331,0.193635,1.108814,1.867848
+BMI,bmi,24.33,31.93,1.410862,0.089019,1.236389,1.585335
+Household income,income,75–<100k,15–<20k,0.957577,0.442107,0.091064,1.824090
