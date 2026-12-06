@@ -44,6 +44,25 @@
   },
   "log_likelihood": -179917.7504520468,
   "formula": "short_sleep ~ health_pc + C(children) + C(employment) + C(age) + C(sex) + C(income) + C(education) + C(marital) + C(exercise) + C(smoking) + bmi",
+  "separate_health_analysis": {
+    "formula": "short_sleep ~ C(general) + mental + physical + C(children) + C(employment) + C(age) + C(sex) + C(income) + C(education) + C(marital) + C(exercise) + C(smoking) + bmi",
+    "reference_profile": {
+      "children": "0",
+      "general": 2.0,
+      "employment": "Wage employee",
+      "age": "65–69",
+      "sex": "Female",
+      "income": "50–<75k",
+      "education": "College graduate",
+      "marital": "Married",
+      "exercise": "Yes",
+      "smoking": "Never",
+      "health_pc": -0.2977335343142904,
+      "bmi": 27.46,
+      "mental": 0.0,
+      "physical": 0.0
+    }
+  },
   "asthma_sensitivity": {
     "rows_excluded_at_asthma_step": 1952,
     "group_sizes": {

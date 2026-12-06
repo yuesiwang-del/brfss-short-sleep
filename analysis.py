@@ -286,6 +286,9 @@ def run(archive, destination):
     pca, correlation = health_pca(data)
     contrasts, coefficients, reference, model = fit_model(data, pca["use_index"])
     expanded, _, _, asthma_model = fit_model(data, pca["use_index"], include_asthma=True)
+    split_contrasts, _, split_reference, split_model = fit_model(data, use_index=False)
+    split_contrasts = split_contrasts.set_index("variable").loc[HEALTH].reset_index()
+    split_contrasts.to_csv(destination / "separate_health_contrasts.csv", index=False, float_format="%.6f")
     asthma_comparison = expanded.loc[expanded.variable.eq("asthma")].iloc[0]
     comparison_table = contrasts[["factor", "variable", "baseline", "comparison", "difference_pp"]].merge(
         expanded[["variable", "difference_pp"]], on="variable", suffixes=("_primary", "_with_asthma"),
@@ -310,6 +313,10 @@ def run(archive, destination):
         "short_sleep_n": int(data.short_sleep.sum()), "short_sleep_rate": float(data.short_sleep.mean()),
         "pca": pca, "reference_profile": reference,
         "log_likelihood": float(model.llf), "formula": model.model.formula,
+        "separate_health_analysis": {
+            "formula": split_model.model.formula,
+            "reference_profile": split_reference,
+        },
         "asthma_sensitivity": {
             "rows_excluded_at_asthma_step": int(flow.loc[flow.field.eq("asthma"), "excluded"].item()),
             "group_sizes": {"no_current": int(asthma_rates.at[0, "n"]),

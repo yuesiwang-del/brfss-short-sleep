@@ -219,6 +219,20 @@ def build():
     text(slide, f"{asthma['adjusted_difference_pp']:+.1f} percentage points\nEstimated asthma gap after considering the other factors", 6.92, 3.94, 5.6, 1.48, 22, TEAL, True)
     text(slide, f"{best.factor} had the largest main-model gap: {comparison.difference_pp_primary:+.2f} pp before and {comparison.difference_pp_with_asthma:+.2f} pp after adding asthma.", 0.72, 5.77, 11.85, 0.95, 19, MUTED)
 
+    slide = slide_for(deck, "Supplementary analysis", "Mental and physical health considered separately")
+    text(slide, f"On the same {summary['analysis_rows']:,} records, replace the PCA score with all three original health measures. Keep the ten other factors from the main model.",
+         0.72, 1.94, 11.82, 0.93, 20)
+    separate = pd.read_csv(RESULTS / "separate_health_contrasts.csv").set_index("variable")
+    labels = {"general": "Fair vs. excellent general health",
+              "mental": "10 vs. 0 poor mental health days",
+              "physical": "10 vs. 0 poor physical health days"}
+    rows = [("Comparison", "Baseline", "Comparison", "Gap (pp)")]
+    rows += [(labels[key], f"{row.baseline_probability:.1%}", f"{row.comparison_probability:.1%}",
+              f"{row.difference_pp:+.2f}") for key, row in separate.iterrows()]
+    appendix_table(slide, rows, 0.73, 3.08, [5.62, 1.8, 2.1, 1.72], row_height=0.47, font_size=17)
+    text(slide, "Change one measure at a time and hold the other two health measures and the remaining factors at the same values.",
+         0.72, 5.34, 11.82, 0.91, 20, MUTED)
+
     slide = slide_for(deck, "Conclusions and limitations", "Poorer health is associated with more short sleep")
     text(slide, f"PC1 accounts for {pca['explained_variance'][0]:.1%} of variance in the three standardized health measures.", 0.72, 1.98, 11.96, 0.87, 23)
     text(slide, f"{best.factor} has the largest estimated absolute gap ({abs(best.difference_pp):.1f} percentage points) among the comparisons shown.", 0.72, 3.12, 11.96, 1.1, 23)

@@ -1,0 +1,4 @@
+variable,factor,baseline,comparison,baseline_probability,comparison_probability,difference_pp
+general,Self-rated general health,1,4,0.190400,0.280072,8.967205
+mental,Poor mental health days,0,10,0.209625,0.259931,5.030558
+physical,Poor physical health days,0,10,0.209625,0.222403,1.277743
