@@ -228,15 +228,29 @@ def plot_group_rates(rates, destination):
     axis_max = max(0.6, np.ceil(rates.short_sleep_rate.max() * 10) / 10 + 0.05)
     for key, rows in rates.groupby("variable", sort=False):
         fig, axes = plt.subplots(figsize=(7.6, 5.2))
-        heights = rows.short_sleep_rate.fillna(0)
-        bars = axes.barh(rows.group, heights, color="#20756e")
-        labels = [f"{rate:.1%}" if pd.notna(rate) else "No records" for rate in rows.short_sleep_rate]
-        axes.bar_label(bars, labels=labels, padding=4, fontsize=9)
-        axes.invert_yaxis()
-        axes.set(xlim=(0, axis_max * 1.10), xlabel="Short sleep within group")
-        axes.xaxis.set_major_formatter(PercentFormatter(1.0))
-        axes.spines[["top", "right", "left"]].set_visible(False)
-        axes.tick_params(axis="y", length=0)
+        if key in HEALTH:
+            rates_in_order = rows.short_sleep_rate
+            axes.plot(rows.group, rates_in_order, color="#20756e", marker="o",
+                      linewidth=2.5, markersize=7, zorder=3)
+            for index, rate in enumerate(rates_in_order):
+                if pd.notna(rate):
+                    axes.annotate(f"{rate:.1%}", (index, rate), xytext=(0, 10),
+                                  textcoords="offset points", ha="center", fontsize=10)
+            axes.set(title=NAMES[key], ylabel="Short sleep within group",
+                     ylim=(0, axis_max * 1.10))
+            axes.yaxis.set_major_formatter(PercentFormatter(1.0))
+            axes.grid(axis="y", color="#dfe5e1", linewidth=0.75)
+            axes.spines[["top", "right"]].set_visible(False)
+        else:
+            heights = rows.short_sleep_rate.fillna(0)
+            bars = axes.barh(rows.group, heights, color="#20756e")
+            labels = [f"{rate:.1%}" if pd.notna(rate) else "No records" for rate in rows.short_sleep_rate]
+            axes.bar_label(bars, labels=labels, padding=4, fontsize=9)
+            axes.invert_yaxis()
+            axes.set(xlim=(0, axis_max * 1.10), xlabel="Short sleep within group")
+            axes.xaxis.set_major_formatter(PercentFormatter(1.0))
+            axes.spines[["top", "right", "left"]].set_visible(False)
+            axes.tick_params(axis="y", length=0)
         fig.tight_layout()
         fig.savefig(folder / f"{key}.png", dpi=180)
         plt.close(fig)
