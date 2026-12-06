@@ -1,0 +1,159 @@
+"""Build an editable English PowerPoint from the analysis outputs."""
+
+import json
+from pathlib import Path
+
+import pandas as pd
+from pptx import Presentation
+from pptx.dml.color import RGBColor
+from pptx.util import Inches, Pt
+
+ROOT = Path(__file__).resolve().parent
+RESULTS = ROOT / "results"
+INK = RGBColor.from_string("172C35")
+TEAL = RGBColor.from_string("176E67")
+MUTED = RGBColor.from_string("4B6069")
+PAPER = RGBColor.from_string("F6F6F0")
+WHITE = RGBColor.from_string("FFFFFF")
+
+
+def text(slide, value, x, y, width, height, size=20, color=INK, bold=False):
+    box = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(width), Inches(height))
+    frame = box.text_frame
+    frame.word_wrap = True
+    for index, line in enumerate(value.splitlines()):
+        paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
+        paragraph.text = line
+        paragraph.space_after = Pt(8)
+        paragraph.font.name = "Aptos"
+        paragraph.font.size = Pt(size)
+        paragraph.font.bold = bold
+        paragraph.font.color.rgb = color
+    return box
+
+
+def slide_for(deck, section, title):
+    slide = deck.slides.add_slide(deck.slide_layouts[6])
+    slide.background.fill.solid()
+    slide.background.fill.fore_color.rgb = PAPER
+    text(slide, section.upper(), 0.65, 0.4, 12, 0.36, 13, TEAL, True)
+    text(slide, title, 0.65, 0.9, 12, 1.0, 32, INK, True)
+    text(slide, f"BRFSS 2022  /  {len(deck.slides):02d}", 0.65, 7.03, 8, 0.3, 10, MUTED)
+    return slide
+
+
+def picture(slide, name, x, y, width):
+    slide.shapes.add_picture(str(RESULTS / name), Inches(x), Inches(y), width=Inches(width))
+
+
+def label(value):
+    if pd.isna(value):
+        return ""
+    try:
+        number = float(value)
+    except ValueError:
+        return str(value)
+    return f"{number:.2f}".rstrip("0").rstrip(".")
+
+
+def build():
+    summary = json.loads((RESULTS / "summary.json").read_text())
+    pca = summary["pca"]
+    rates = pd.read_csv(RESULTS / "sample_group_rates.csv")
+    contrasts = pd.read_csv(RESULTS / "adjusted_contrasts.csv")
+    best = contrasts.iloc[0]
+    deck = Presentation()
+    deck.slide_width = Inches(13.333)
+    deck.slide_height = Inches(7.5)
+
+    slide = slide_for(deck, "Applied statistics", "Factors associated with short sleep in adults")
+    text(slide, "2022 Behavioral Risk Factor Surveillance System", 0.7, 2.03, 11.9, 0.75, 25, TEAL)
+    text(slide, "How strongly are health, household characteristics, and other factors associated with short sleep in the analyzed sample?", 0.7, 3.07, 10.7, 1.36, 27)
+    text(slide, "Principal component analysis and multivariable logistic regression", 0.7, 5.62, 11.9, 0.78, 20, MUTED)
+
+    slide = slide_for(deck, "Data and outcome", "Short sleep is less than seven hours")
+    for x, key, caption in [
+        (0.72, "raw_rows", "Records in CDC file"),
+        (4.65, "valid_sleep_rows", "Valid sleep responses"),
+        (8.58, "analysis_rows", "Complete analysis records"),
+    ]:
+        text(slide, f"{summary[key]:,}", x, 2.12, 3.75, 0.74, 35, TEAL, True)
+        text(slide, caption, x, 2.89, 3.75, 0.67, 18)
+    text(slide, "Outcome\n<7 hours = 1\n7 hours or more = 0", 0.72, 4.08, 3.75, 2.15, 21)
+    text(slide, "13 original explanatory variables\nThree health measures, children, employment, age, sex, income, education, marital status, exercise, smoking, and BMI.", 4.67, 3.96, 7.8, 2.35, 21)
+
+    slide = slide_for(deck, "Descriptive results", f"{summary['short_sleep_rate']:.1%} of the analyzed sample reported short sleep")
+    picture(slide, "sleep_distribution.png", 0.65, 1.95, 8.2)
+    text(slide, f"{summary['short_sleep_n']:,} respondents", 9.15, 2.13, 3.6, 0.56, 22, TEAL, True)
+    text(slide, "Unadjusted rates by household children", 9.15, 3.0, 3.6, 0.8, 19, INK, True)
+    groups = rates[rates.variable == "children"]
+    text(slide, "\n".join(f"{row.group}     {row.short_sleep_rate:.1%}" for row in groups.itertuples()),
+         9.15, 3.91, 3.6, 2.37, 20)
+
+    title = "One component summarizes the three health measures" if pca["use_index"] else "The health measures are retained separately"
+    slide = slide_for(deck, "Principal component analysis", title)
+    text(slide, f"KMO  {pca['kmo']:.3f}\nBartlett χ²({pca['bartlett_df']}) = {pca['bartlett_chi2']:,.1f}\np {pca['bartlett_p']}\nPC1 explained variance  {pca['explained_variance'][0]:.1%}",
+         0.72, 2.08, 6.15, 2.9, 23)
+    text(slide, "PC1 loadings\n" + "\n".join(
+        f"{title}   {pca['pc1_loadings'][key]:.2f}" for key, title in [
+            ("general", "General health"), ("mental", "Poor mental health days"),
+            ("physical", "Poor physical health days")]),
+         7.0, 2.08, 5.65, 2.65, 22, TEAL)
+    text(slide, "Bartlett tests whether the correlation matrix is the identity. A higher PC1 score represents poorer health across the standardized inputs.",
+         0.72, 5.34, 11.85, 0.95, 19, MUTED)
+
+    slide = slide_for(deck, "Multivariable logistic regression", "Comparing associations on one probability scale")
+    factor_count = len(contrasts)
+    text(slide, f"The model includes {factor_count} factors together and estimates short-sleep probabilities.", 0.73, 2.04, 11.2, 1.15, 25)
+    text(slide, "For each comparison, vary one factor and hold the others at a fixed profile. Use the sample mode for categorical factors and the median for continuous factors.", 0.73, 3.42, 11.35, 1.35, 23)
+    text(slide, "Example  /  Compare two children with zero children", 0.73, 5.21, 11.35, 0.65, 22, TEAL, True)
+
+    slide = slide_for(deck, "Adjusted associations", f"{best.factor} has the largest estimated gap")
+    picture(slide, "adjusted_contrasts.png", 0.62, 1.80, 8.9)
+    text(slide, f"{best.difference_pp:+.1f} pp", 9.68, 2.19, 3, 0.77, 35, TEAL, True)
+    effect_label = "PC1 at the 75th versus 25th percentile" if best.variable == "health_pc" else f"{label(best.comparison)} versus {label(best.baseline)}"
+    text(slide, effect_label, 9.68, 3.05, 3, 1.21, 19)
+    text(slide, "The ranking depends on the chosen contrasts and reference profile.", 9.68, 4.52, 3, 1.54, 18, MUTED)
+
+    slide = slide_for(deck, "Comparison details", "What each probability gap compares")
+    table = slide.shapes.add_table(len(contrasts) + 1, 4, Inches(0.73), Inches(1.86), Inches(11.85), Inches(4.45)).table
+    for index, width in enumerate([3.24, 3.58, 3.63, 1.4]):
+        table.columns[index].width = Inches(width)
+    rows = [("Factor", "Baseline", "Comparison", "Gap (pp)")]
+    rows += [(item.factor, label(item.baseline), label(item.comparison), f"{item.difference_pp:+.1f}")
+             for item in contrasts.itertuples()]
+    for row_index, row in enumerate(rows):
+        table.rows[row_index].height = Inches(0.35)
+        for col_index, value in enumerate(row):
+            cell = table.cell(row_index, col_index)
+            cell.text = value
+            cell.fill.solid()
+            cell.fill.fore_color.rgb = TEAL if row_index == 0 else WHITE if row_index % 2 else PAPER
+            for paragraph in cell.text_frame.paragraphs:
+                paragraph.font.name = "Aptos"
+                paragraph.font.size = Pt(13)
+                paragraph.font.bold = row_index == 0
+                paragraph.font.color.rgb = WHITE if row_index == 0 else INK
+
+    slide = slide_for(deck, "Conclusions and limitations", "Poorer health is associated with more short sleep")
+    text(slide, f"PC1 accounts for {pca['explained_variance'][0]:.1%} of variance in the three standardized health measures.", 0.72, 1.98, 11.96, 0.87, 23)
+    text(slide, f"{best.factor} has the largest estimated absolute gap ({abs(best.difference_pp):.1f} percentage points) among the comparisons shown.", 0.72, 3.12, 11.96, 1.1, 23)
+    text(slide, "The data are cross-sectional and self-reported. The model describes associations in the unweighted complete-case sample. Missing records and the survey design limit generalization.", 0.72, 4.77, 11.8, 1.38, 22, MUTED)
+
+    slide = slide_for(deck, "References", "Data and course materials")
+    links = [
+        ("CDC 2022 BRFSS annual data and documentation",
+         "https://www.cdc.gov/brfss/annual_data/annual_2022.html"),
+        ("CDC short sleep indicator definition",
+         "https://www.cdc.gov/cdi/indicator-definitions/sleep.html"),
+    ]
+    for i, (caption, link) in enumerate(links):
+        box = text(slide, caption, 0.72, 2.03 + i * 0.81, 11.7, 0.53, 22, TEAL)
+        box.text_frame.paragraphs[0].runs[0].hyperlink.address = link
+    text(slide, "Applied Statistics course slides\nChap M12: principal component analysis\nChap 11 §11-10: logistic regression",
+         0.72, 4.15, 11.7, 2.08, 21)
+    deck.save(ROOT / "short_sleep_presentation.pptx")
+
+
+if __name__ == "__main__":
+    build()

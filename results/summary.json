@@ -1,0 +1,47 @@
+{
+  "raw_rows": 445132,
+  "valid_sleep_rows": 439679,
+  "analysis_rows": 301895,
+  "short_sleep_n": 99719,
+  "short_sleep_rate": 0.330310207191242,
+  "pca": {
+    "kmo": 0.6109784995202454,
+    "bartlett_chi2": 123570.16686415255,
+    "bartlett_df": 3,
+    "bartlett_p": "<0.001",
+    "explained_variance": [
+      0.5781137752808843,
+      0.25511403567907404,
+      0.1667721890400416
+    ],
+    "pc1_weights": {
+      "general": 0.6071104465278749,
+      "mental": 0.49399295214494554,
+      "physical": 0.6224049075544351
+    },
+    "pc1_loadings": {
+      "general": 0.7995304199481367,
+      "mental": 0.6505610218679275,
+      "physical": 0.8196723676240191
+    },
+    "use_index": true
+  },
+  "reference_profile": {
+    "children": "0",
+    "general": 2.0,
+    "employment": "Wage employee",
+    "age": "65–69",
+    "sex": "Female",
+    "income": "50–<75k",
+    "education": "College graduate",
+    "marital": "Married",
+    "exercise": "Yes",
+    "smoking": "Never",
+    "health_pc": -0.30058269362148016,
+    "bmi": 27.46,
+    "mental": 0.0,
+    "physical": 0.0
+  },
+  "log_likelihood": -181147.42042822702,
+  "formula": "short_sleep ~ health_pc + C(children) + C(employment) + C(age) + C(sex) + C(income) + C(education) + C(marital) + C(exercise) + C(smoking) + bmi"
+}
