@@ -144,6 +144,11 @@ def build():
     text(slide, "\n".join(f"{row.group}     {row.short_sleep_rate:.1%}" for row in groups.itertuples()),
          9.15, 3.91, 3.6, 2.37, 20)
 
+    slide = slide_for(deck, "Descriptive results", "Three views of self-rated health")
+    picture(slide, "original_health_short_sleep.png", 0.65, 1.97, 12.0)
+    text(slide, "Percentages are based on the number of respondents in each group.",
+         0.73, 6.14, 11.8, 0.55, 18, MUTED)
+
     correlation = pd.read_csv(RESULTS / "health_correlations.csv", index_col=0)
     slide = slide_for(deck, "Principal component analysis", "How the three health measures relate")
     pairs = [
@@ -178,6 +183,9 @@ def build():
     text(slide, "One score captures this share of the variation across people in the three health measures. The other two components account for the rest.", 0.75, 4.81, 11.8, 1.02, 20)
     text(slide, f"KMO = {pca['kmo']:.3f}. Bartlett χ²({pca['bartlett_df']}) = {pca['bartlett_chi2']:,.1f}, p {pca['bartlett_p']}. "
          "Bartlett tests whether all three pairwise correlations are zero.", 0.75, 6.05, 11.8, 0.79, 17, MUTED)
+
+    slide = slide_for(deck, "Principal component analysis", "PCA results")
+    picture(slide, "pca_health_preview.png", 1.33, 1.77, 9.4)
 
     slide = slide_for(deck, "Multivariable logistic regression", "Comparing associations on one probability scale")
     factor_count = len(contrasts)

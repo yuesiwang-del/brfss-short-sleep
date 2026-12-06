@@ -256,6 +256,44 @@ def plot_group_rates(rates, destination):
         plt.close(fig)
 
 
+def plot_original_health_rates(rates, destination):
+    ink, teal = "#172c35", "#176e67"
+    figure, panels = plt.subplots(1, 3, figsize=(13, 4.25), sharey=True)
+    figure.patch.set_facecolor("#f6f6f0")
+    figure.subplots_adjust(left=0.09, right=0.97, top=0.72, bottom=0.17, wspace=0.17)
+    figure.text(0.06, 0.88, "Short sleep by self-rated health measure",
+                size=24, weight="bold", color=ink)
+    panel_labels = {
+        "general": ["Excellent", "Very good", "Good", "Fair", "Poor"],
+        "mental": ["0", "1–7", "8–14", "15–30"],
+        "physical": ["0", "1–7", "8–14", "15–30"],
+    }
+    for key, axes in zip(HEALTH, panels):
+        rows = rates.loc[rates.variable.eq(key)]
+        positions = range(len(rows))
+        axes.set_facecolor(figure.get_facecolor())
+        axes.plot(positions, rows.short_sleep_rate, color=teal, marker="o", lw=2.4, zorder=3)
+        for index, rate in enumerate(rows.short_sleep_rate):
+            if pd.notna(rate):
+                axes.annotate(f"{rate:.1%}", (index, rate), xytext=(0, 8),
+                              textcoords="offset points", ha="center",
+                              fontsize=9, weight="bold", color=ink)
+        axes.set_title(NAMES[key], loc="left", fontsize=13, weight="bold", color=ink)
+        axes.set_xticks(positions, panel_labels[key], fontsize=9)
+        axes.margins(x=0.12)
+        axes.set_ylim(0, 0.62)
+        axes.set_yticks([0, 0.2, 0.4, 0.6])
+        axes.yaxis.set_major_formatter(PercentFormatter(1, decimals=0))
+        axes.grid(axis="y", color="#dce4df")
+        axes.spines[["top", "right", "left"]].set_visible(False)
+        axes.tick_params(length=0, pad=6, labelcolor=ink)
+        if key != "general":
+            axes.set_xlabel("Days in the past 30 days", fontsize=10, color=ink)
+    panels[0].set_ylabel("Short sleep within group", fontsize=10, color=ink)
+    figure.savefig(destination / "original_health_short_sleep.png", dpi=160)
+    plt.close(figure)
+
+
 def plot_pca_summary(correlation, pca, destination):
     paper, ink, accent = "#f6f6f0", "#172c35", "#a24b24"
     figure = plt.figure(figsize=(12, 6.6), facecolor=paper)
@@ -368,6 +406,7 @@ def run(archive, destination):
     (destination / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
     make_charts(sleep_counts, contrasts, destination)
     plot_group_rates(rates, destination)
+    plot_original_health_rates(rates, destination)
     plot_pca_summary(correlation, pca, destination)
 
 
