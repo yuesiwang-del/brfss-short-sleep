@@ -1,16 +1,33 @@
 group,n,short_sleep_n,short_sleep_rate,variable
+Excellent,49307,12568,0.254893,general
+Very good,104927,29682,0.282882,general
+Good,95249,33611,0.352875,general
+Fair,38283,16864,0.440509,general
+Poor,12177,6188,0.508171,general
+0 days,178347,49536,0.277751,mental
+1–7 days,66471,22063,0.331919,mental
+8–14 days,15795,6674,0.422539,mental
+15–30 days,39330,20640,0.524790,mental
+0 days,183743,54031,0.294057,physical
+1–7 days,67364,23169,0.343937,physical
+8–14 days,13428,5253,0.391197,physical
+15–30 days,35408,16460,0.464867,physical
+≤ -0.882797,95095,23185,0.243809,health_pc
+> -0.882797 to ≤ -0.297734,76689,22156,0.288907,health_pc
+> -0.297734 to ≤ 0.415903,53186,18701,0.351615,health_pc
+> 0.415903,74973,34871,0.465114,health_pc
 0,220882,67913,0.307463,children
 1,33341,12846,0.385291,children
 2,27906,10630,0.380922,children
 3+,17814,7524,0.422364,children
-Homemaker,10367,3369,0.324973,employment
-Out of work <1 year,5252,2105,0.400800,employment
-Out of work ≥1 year,5399,2310,0.427857,employment
-Retired,90531,22449,0.247970,employment
-Self-employed,27650,8618,0.311682,employment
-Student,6601,2067,0.313134,employment
-Unable to work,16770,8457,0.504293,employment
 Wage employee,137373,49538,0.360609,employment
+Self-employed,27650,8618,0.311682,employment
+Out of work ≥1 year,5399,2310,0.427857,employment
+Out of work <1 year,5252,2105,0.400800,employment
+Homemaker,10367,3369,0.324973,employment
+Student,6601,2067,0.313134,employment
+Retired,90531,22449,0.247970,employment
+Unable to work,16770,8457,0.504293,employment
 18–24,15606,5176,0.331667,age
 25–29,15245,5396,0.353952,age
 30–34,18189,7121,0.391500,age
@@ -24,3 +41,40 @@ Wage employee,137373,49538,0.360609,employment
 70–74,29608,7711,0.260436,age
 75–79,21245,5077,0.238974,age
 80+,21121,4517,0.213863,age
+Male,149163,49460,0.331584,sex
+Female,150780,49453,0.327981,sex
+<10k,7988,3493,0.437281,income
+10–<15k,8807,3708,0.421029,income
+15–<20k,11596,4615,0.397982,income
+20–<25k,16736,6411,0.383066,income
+25–<35k,35049,12663,0.361294,income
+35–<50k,39765,13464,0.338589,income
+50–<75k,51522,16630,0.322775,income
+75–<100k,42658,13066,0.306297,income
+100–<150k,44639,13431,0.300880,income
+150–<200k,20114,5805,0.288605,income
+200k+,21069,5627,0.267075,income
+No schooling or kindergarten,248,91,0.366935,education
+Grades 1–8,3922,1416,0.361040,education
+Grades 9–11,9683,4031,0.416297,education
+High school diploma or GED,69427,25740,0.370749,education
+Some college or technical school,82517,30241,0.366482,education
+College graduate,134146,37394,0.278756,education
+Married,158991,47297,0.297482,marital
+Divorced,40645,15862,0.390257,marital
+Widowed,29433,8926,0.303265,marital
+Separated,5761,2704,0.469363,marital
+Never married,51904,19546,0.376580,marital
+Unmarried couple,13209,4578,0.346582,marital
+Yes,232857,72558,0.311599,exercise
+No,67086,26355,0.392854,exercise
+Current daily,27310,12492,0.457415,smoking
+Current some days,10440,4518,0.432759,smoking
+Former,85473,27542,0.322230,smoking
+Never,176720,54361,0.307611,smoking
+≤ 24.33,76079,22275,0.292788,bmi
+> 24.33 to ≤ 27.46,74169,22272,0.300287,bmi
+> 27.46 to ≤ 31.93,74908,25146,0.335692,bmi
+> 31.93,74787,29220,0.390710,bmi
+No current asthma,268660,86086,0.320427,asthma
+Current asthma,31283,12827,0.410031,asthma

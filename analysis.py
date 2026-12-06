@@ -11,6 +11,7 @@ from zipfile import ZipFile
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import PercentFormatter
 import numpy as np
 import pandas as pd
 import pyreadstat
@@ -184,8 +185,65 @@ def fit_model(data, use_index, include_asthma=False):
     return contrasts, coefficients, reference, model
 
 
-def make_charts(data, contrasts, destination):
-    hours = data.sleep_hours.astype(int).value_counts().sort_index()
+def grouped_rates(data):
+    groups = {key: categories for key, categories in CATEGORIES.items()}
+    groups["children"] = ["0", "1", "2", "3+"]
+    groups["asthma"] = ["No current asthma", "Current asthma"]
+    general_health = ["Excellent", "Very good", "Good", "Fair", "Poor"]
+    groups["general"] = general_health
+    group_data = data[list(groups)].copy()
+    group_data["asthma"] = data.asthma.map(dict(enumerate(groups["asthma"])))
+    group_data["general"] = data.general.map(dict(enumerate(general_health, 1)))
+
+    day_groups = ["0 days", "1–7 days", "8–14 days", "15–30 days"]
+    for key in ("mental", "physical"):
+        groups[key] = day_groups
+        group_data[key] = pd.cut(data[key], [-1, 0, 7, 14, 30], labels=day_groups)
+
+    for key in ("bmi", "health_pc"):
+        bands = pd.qcut(data[key], 4, duplicates="drop", precision=6)
+        intervals = bands.cat.categories
+        cutoffs = [item.right for item in intervals[:-1]]
+        formatted = [f"{cutoff:.6g}" for cutoff in cutoffs]
+        if not formatted:
+            groups[key] = ["All values"]
+        else:
+            groups[key] = [f"≤ {formatted[0]}", *[
+                f"> {low} to ≤ {high}" for low, high in zip(formatted, formatted[1:])
+            ], f"> {formatted[-1]}"]
+        group_data[key] = bands.cat.rename_categories(groups[key])
+
+    results = []
+    for key in NAMES:
+        category = pd.Categorical(group_data[key], categories=groups[key], ordered=True)
+        grouped = data.short_sleep.groupby(category, observed=False)
+        counts = grouped.agg(n="size", short_sleep_n="sum", short_sleep_rate="mean")
+        results.append(counts.reset_index(names="group").assign(variable=key))
+    return pd.concat(results, ignore_index=True)
+
+
+def plot_group_rates(rates, destination):
+    folder = destination / "group_charts"
+    folder.mkdir(exist_ok=True)
+    axis_max = max(0.6, np.ceil(rates.short_sleep_rate.max() * 10) / 10 + 0.05)
+    for key, rows in rates.groupby("variable", sort=False):
+        fig, axes = plt.subplots(figsize=(7.6, 5.2))
+        heights = rows.short_sleep_rate.fillna(0)
+        bars = axes.barh(rows.group, heights, color="#20756e")
+        labels = [f"{rate:.1%}" if pd.notna(rate) else "No records" for rate in rows.short_sleep_rate]
+        axes.bar_label(bars, labels=labels, padding=4, fontsize=9)
+        axes.invert_yaxis()
+        axes.set(xlim=(0, axis_max * 1.10), xlabel="Short sleep within group")
+        axes.xaxis.set_major_formatter(PercentFormatter(1.0))
+        axes.spines[["top", "right", "left"]].set_visible(False)
+        axes.tick_params(axis="y", length=0)
+        fig.tight_layout()
+        fig.savefig(folder / f"{key}.png", dpi=180)
+        plt.close(fig)
+
+
+def make_charts(sleep_counts, contrasts, destination):
+    hours = sleep_counts.set_index("hours").n
     figure, axes = plt.subplots(figsize=(9, 4))
     axes.bar(hours.index, hours, color=["#cc6344" if hour < 7 else "#20756e" for hour in hours.index])
     axes.set(xlabel="Self-reported sleep (hours per 24 hours)", ylabel="Respondents",
@@ -220,11 +278,12 @@ def run(archive, destination):
         validate="one_to_one",
     )
     asthma_rates = data.groupby("asthma").short_sleep.agg(n="size", rate="mean")
-    rates = pd.concat([
-        data.groupby(key).short_sleep.agg(n="size", short_sleep_n="sum", short_sleep_rate="mean")
-        .reset_index(names="group").assign(variable=key)
-        for key in ["children", "employment", "age"]
-    ], ignore_index=True)
+    rates = grouped_rates(data)
+    sleep_counts = (data.sleep_hours.astype(int).value_counts()
+                    .reindex(range(1, 25), fill_value=0).rename_axis("hours")
+                    .reset_index(name="n"))
+    sleep_counts["sample_share"] = sleep_counts.n / len(data)
+    sleep_counts.to_csv(destination / "sleep_hour_counts.csv", index=False, float_format="%.8f")
     flow.to_csv(destination / "sample_flow.csv", index=False)
     comparison_table.to_csv(destination / "asthma_sensitivity.csv", index=False, float_format="%.6f")
     missing.to_csv(destination / "missing_values.csv")
@@ -248,7 +307,8 @@ def run(archive, destination):
         },
     }
     (destination / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
-    make_charts(data, contrasts, destination)
+    make_charts(sleep_counts, contrasts, destination)
+    plot_group_rates(rates, destination)
 
 
 if __name__ == "__main__":

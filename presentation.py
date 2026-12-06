@@ -8,6 +8,8 @@ from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.util import Inches, Pt
 
+from analysis import NAMES
+
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
 INK = RGBColor.from_string("172C35")
@@ -54,6 +56,55 @@ def label(value):
     except ValueError:
         return str(value)
     return f"{number:.2f}".rstrip("0").rstrip(".")
+
+
+def appendix_table(slide, rows, x, y, widths, row_height=0.34):
+    table = slide.shapes.add_table(
+        len(rows), len(widths), Inches(x), Inches(y), Inches(sum(widths)),
+        Inches(row_height * len(rows)),
+    ).table
+    for column, width in zip(table.columns, widths):
+        column.width = Inches(width)
+    for row_index, values in enumerate(rows):
+        table.rows[row_index].height = Inches(row_height)
+        for column_index, value in enumerate(values):
+            cell = table.cell(row_index, column_index)
+            cell.text = value
+            cell.margin_top = cell.margin_bottom = Pt(2)
+            cell.margin_left = cell.margin_right = Pt(4)
+            cell.fill.solid()
+            cell.fill.fore_color.rgb = TEAL if row_index == 0 else WHITE if row_index % 2 else PAPER
+            for paragraph in cell.text_frame.paragraphs:
+                paragraph.font.name = "Aptos"
+                paragraph.font.size = Pt(11)
+                paragraph.font.bold = row_index == 0
+                paragraph.font.color.rgb = WHITE if row_index == 0 else INK
+
+
+def group_appendix(deck, rates):
+    slide = slide_for(deck, "Descriptive appendix", "Sleep duration by reported hour")
+    picture(slide, "sleep_distribution.png", 0.64, 2.15, 6.28)
+    counts = pd.read_csv(RESULTS / "sleep_hour_counts.csv")
+    for x, block in [(7.05, counts.iloc[:12]), (9.95, counts.iloc[12:])]:
+        rows = [("Hours", "Count", "Sample %")]
+        rows += [(str(row.hours), f"{row.n:,}", f"{row.sample_share:.2%}") for row in block.itertuples()]
+        appendix_table(slide, rows, x, 1.87, [0.65, 0.92, 1.13])
+    text(slide, "Percentages here use the full analysis sample as the denominator.", 0.73, 6.57, 12, 0.34, 12, MUTED)
+
+    for key, groups in rates.groupby("variable", sort=False):
+        slide = slide_for(deck, "Descriptive appendix", f"Short sleep by {NAMES[key].lower()}")
+        picture(slide, f"group_charts/{key}.png", 0.64, 1.94, 6.25)
+        rows = [("Group", "Group n", "Short sleep n", "Short sleep %")]
+        rows += [
+            (row.group, f"{row.n:,}", f"{row.short_sleep_n:,}",
+             f"{row.short_sleep_rate:.1%}" if pd.notna(row.short_sleep_rate) else "—")
+            for row in groups.itertuples()
+        ]
+        appendix_table(slide, rows, 7.02, 1.91, [2.34, 0.85, 1.14, 1.32], row_height=0.31)
+        note = "Unadjusted percentages use each group's total as the denominator."
+        if key in {"bmi", "health_pc", "mental", "physical"}:
+            note += " Grouping is for descriptive display."
+        text(slide, note, 0.73, 6.57, 12, 0.34, 12, MUTED)
 
 
 def build():
@@ -162,6 +213,7 @@ def build():
         box.text_frame.paragraphs[0].runs[0].hyperlink.address = link
     text(slide, "Applied Statistics course slides\nChap M12: principal component analysis\nChap 11 §11-10: logistic regression",
          0.72, 4.15, 11.7, 2.08, 21)
+    group_appendix(deck, rates)
     deck.save(ROOT / "short_sleep_presentation.pptx")
 
 

@@ -43,6 +43,14 @@ python presentation.py
 
 这些数值依赖于比较取值和固定的参照组合。结果来自未加权的完整案例样本，受缺失、自报误差和横截面调查限制，结论表述为样本关联。概率用于解释已拟合模型中的关联。
 
+## 全部分组表与图
+
+PPT 附录展示睡眠各小时的人数和占比，以及 15 个因素或指标各自的分组表和条形图。每张分组表列出组内总人数、短睡眠人数和组内短睡眠比例。就业保留原问卷 8 类。BMI 和 PCA 健康分数在图表中按样本四分位分组，心理与身体健康不佳天数分为 0、1–7、8–14 和 15–30 天。描述分组不改变 PCA 或回归输入。
+
+- [睡眠时长逐小时频数](results/sleep_hour_counts.csv)
+- [全部因素分组统计](results/sample_group_rates.csv)
+- [各因素条形图](results/group_charts/)
+
 ## 来源
 
 - [CDC 2022 BRFSS 年度数据及文档](https://www.cdc.gov/brfss/annual_data/annual_2022.html)
