@@ -1,0 +1,20 @@
+{
+  "alpha": 0.05,
+  "n": 299943,
+  "bartlett": {
+    "variables": 3,
+    "det_correlation": 0.6651860491561498,
+    "statistic": 122282.15792433322,
+    "df": 3,
+    "critical": 7.814727903251179,
+    "p_less_than": 0.001
+  },
+  "overall_logit": {
+    "null_log_likelihood": -190169.1163304991,
+    "full_log_likelihood": -179917.7504520468,
+    "statistic": 20502.73175690457,
+    "df": 49,
+    "critical": 66.3386488629688,
+    "p_less_than": 0.001
+  }
+}

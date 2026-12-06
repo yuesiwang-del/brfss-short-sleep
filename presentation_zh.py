@@ -124,6 +124,19 @@ def vertical_list(slide, items, x, y, width, spacing):
             rule(slide, x+.62, top+spacing-.05, width-.65)
 
 
+def test_steps(slide, steps):
+    for index, (label, detail) in enumerate(steps):
+        column = 0 if index < 4 else 1
+        row = index if column == 0 else index - 4
+        x = .72 if column == 0 else 6.89
+        y = 1.62 + row * 1.24
+        textbox(slide, f"{index + 1:02d}", x, y, .46, .37, 16, BLUE, True)
+        textbox(slide, label, x + .53, y, 5.04, .39, 18, INK, True)
+        textbox(slide, detail, x + .53, y + .44, 5.04, .70, 15, MUTED)
+        if row < (3 if column == 0 else 2):
+            rule(slide, x + .53, y + 1.18, 5.04)
+
+
 def takeaway(slide, value, y=6.19, height=.55):
     band = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(.72), Inches(y),
                                   Inches(11.9), Inches(height))
@@ -334,6 +347,9 @@ def build(folder):
     intervals = read("adjusted_contrasts_ci.csv")
     health_ci = intervals.loc[intervals.variable.eq("health_pc")].iloc[0]
     checks = json.loads((RESULTS / "model_checks.json").read_text())
+    tests = json.loads((RESULTS / "hypothesis_tests.json").read_text())
+    asthma_ranking = read("asthma_factor_fit.csv").reset_index(drop=True)
+    split_ranking = read("separate_health_factor_fit.csv").reset_index(drop=True)
     chart_intervals(intervals, folder / "intervals.png")
     chart_roc(read("held_out_roc.csv"), folder / "roc.png")
     expanded = read("expanded_contrasts_preview.csv", dtype={"level": str})
@@ -437,6 +453,19 @@ def build(folder):
             .72, 5.09, 11.9, .86, 18, BLUE, True)
     takeaway(slide, "例如，心理不佳天数越多，总体健康的自评分通常也越差。", 6.29, .56)
 
+    bartlett = tests["bartlett"]
+    slide = slide_for(deck, "假设检验｜Bartlett 球形检验", "三项健康指标彼此完全不相关吗？")
+    test_steps(slide, [
+        ("确定参数", "三项健康指标在总体中的相关矩阵 Ρ。"),
+        ("原假设 H₀", "Ρ = I₃，即三对总体相关系数都为 0。"),
+        ("备择假设 H₁", "Ρ ≠ I₃，至少一对总体相关系数不为 0。"),
+        ("选择检验统计量", "T = −[n − 1 − (2k + 5) / 6] ln(det R)。H₀ 下近似服从 χ²，df = k(k − 1)/2。"),
+        ("确定拒绝条件", f"α = {tests['alpha']:.2f}，做右尾检验。T > {bartlett['critical']:.3f}，或 p < 0.05，拒绝 H₀。"),
+        ("代入样本值", f"n = {tests['n']:,}，k = {bartlett['variables']}，det R = {bartlett['det_correlation']:.4f}。T = {bartlett['statistic']:,.1f}，df = {bartlett['df']}，p < 0.001。"),
+        ("得出结论", "拒绝 H₀。三项并非两两全无相关，可以进一步看 PCA 能概括多少共同信息。"),
+    ])
+    takeaway(slide, "样本相关非零支持进一步做 PCA；保留几个主成分还要看载荷和解释方差。", 6.56, .49)
+
     slide = slide_for(deck, "主成分分析", "怎么给每个人算综合自评健康分数")
     weights = pca["pc1_weights"]
     textbox(slide, "标准分 × 权重，再加总", .73, 1.82, 5.2, .56, 23, BLUE, True)
@@ -507,6 +536,19 @@ def build(folder):
             .72, 5.26, 11.8, .57, 19, BLUE, True)
     takeaway(slide, "这一步叫最大似然估计，得到所有人共用的一套系数。", 6.26, .57)
 
+    overall = tests["overall_logit"]
+    slide = slide_for(deck, "假设检验｜主模型整体似然比检验", "11 个因素放在一起，能改善拟合吗？")
+    test_steps(slide, [
+        ("确定参数", "主逻辑回归中 11 个因素对应的 49 个斜率系数。"),
+        ("原假设 H₀", "49 个斜率系数全为 0。模型只保留截距。"),
+        ("备择假设 H₁", "至少一个斜率系数不为 0。"),
+        ("选择检验统计量", "G² = 2 ×（完整模型对数似然 − 仅截距模型对数似然）。H₀ 下近似服从 χ²(49)。"),
+        ("确定拒绝条件", f"α = {tests['alpha']:.2f}，做右尾检验。G² > {overall['critical']:.2f}，或 p < 0.05，拒绝 H₀。"),
+        ("代入样本值", f"完整：{overall['full_log_likelihood']:,.2f}；仅截距：{overall['null_log_likelihood']:,.2f}。G² = {overall['statistic']:,.2f}，p < 0.001。"),
+        ("得出结论", "拒绝 H₀。整体模型比仅截距模型更贴合样本的短睡眠回答。"),
+    ])
+    takeaway(slide, "整体检验回答「这些因素合起来有没有关联」；后面再比较各因素的贡献。", 6.56, .49)
+
     slide = slide_for(deck, "逻辑回归", "固定其他条件，只改变健康分数")
     textbox(slide, f"{health.baseline_probability:.2%}", .75, 1.87, 3.65, .8, 37, BLUE, True)
     textbox(slide, "健康分数第 25 百分位", .77, 2.83, 3.5, .45, 16, MUTED)
@@ -574,26 +616,39 @@ def build(folder):
             8.41, 3.03, 4.12, 1.25, 17)
     textbox(slide, "随机抽一位短睡眠者和一位非短睡眠者，AUC 反映模型把前者排在更高风险的能力。",
             8.41, 4.49, 4.12, 1.6, 17, MUTED)
-    textbox(slide, "0.50 对应随机排序。AUC 是整个模型的区分度，因素排名用前一页的方法。",
+    textbox(slide, "0.50 对应随机排序。AUC 衡量整个模型的区分度；整项因素排名依据拟合损失。",
             .72, 6.79, 11.8, .30, 13, MUTED)
 
-    slide = slide_for(deck, "补充分析｜哮喘", "把当前哮喘单独加进回归")
-    picture(slide, folder / "asthma.png", .65, 2.0, 6.55)
-    textbox(slide, f"{asthma['adjusted_difference_pp']:+.2f} 个百分点", 7.63, 2.21, 4.9, .59, 29, BLUE, True)
-    textbox(slide, "固定其他因素时，有当前哮喘与无当前哮喘之间的估计差。",
-            7.63, 3.04, 4.78, 1.04, 21)
-    textbox(slide, f"健康分数 P75 对 P25 的概率差，从 {asthma_comparison.difference_pp_primary:.2f} 变成 "
-            f"{asthma_comparison.difference_pp_with_asthma:.2f} 个百分点。", .72, 5.35, 11.8, .79, 20, MUTED)
+    slide = slide_for(deck, "补充分析｜哮喘", "加入哮喘后，综合健康仍排第一")
+    picture(slide, folder / "asthma.png", .65, 2.01, 6.40)
+    asthma_ranks = asthma_ranking.set_index("variable")
+    asthma_rank = asthma_ranking.index[asthma_ranking.variable.eq("asthma")].item() + 1
+    textbox(slide, "用同一批人和同一套整项排名方法", 7.42, 1.93, 5.24, .58, 18, BLUE, True)
+    table(slide, [("拿掉哪个因素", "拟合损失"),
+                  ("综合健康分数（第 1）", f"{asthma_ranks.at['health_pc','log_likelihood_loss']:,.1f}"),
+                  ("年龄组（第 2）", f"{asthma_ranks.at['age','log_likelihood_loss']:,.1f}"),
+                  (f"当前哮喘（第 {asthma_rank}）", f"{asthma_ranks.at['asthma','log_likelihood_loss']:,.1f}")],
+          2.69, [3.13, 1.91], row_height=.44, size=14, x=7.43)
+    textbox(slide, f"固定其他因素，有哮喘对无哮喘的估计差为 {asthma['adjusted_difference_pp']:+.2f} 个百分点。",
+             .72, 5.31, 11.82, .43, 17)
+    textbox(slide, f"健康分数 P75 对 P25 的估计差由 {asthma_comparison.difference_pp_primary:.2f} 变为 "
+            f"{asthma_comparison.difference_pp_with_asthma:.2f} 个百分点。", .72, 6.02, 11.8, .54, 17, MUTED)
 
-    slide = slide_for(deck, "补充分析｜拆开健康指标", "心理和身体分别比同样的 10 天")
+    slide = slide_for(deck, "补充分析｜拆开健康指标", "拆开后，心理不佳天数的关联比身体更强")
     split = read("separate_health_contrasts.csv").set_index("variable")
-    table(slide, [("过去 30 天的比较", "0 天", "10 天", "概率差（百分点）"), *[
-        (TITLES[key], f"{split.at[key,'baseline_probability']:.1%}",
-         f"{split.at[key,'comparison_probability']:.1%}", f"{split.at[key,'difference_pp']:+.2f}")
+    separate_ranks = split_ranking.loc[split_ranking.variable.ne("health_block")].reset_index(drop=True)
+    rank_details = separate_ranks.set_index("variable")
+    table(slide, [("健康指标", "分别比较 10 天对 0 天", "拿掉后的拟合损失", "13 项中的排名"), *[
+        (TITLES[key], f"{split.at[key,'difference_pp']:+.2f} 个百分点",
+         f"{rank_details.at[key,'log_likelihood_loss']:,.1f}",
+         f"第 {separate_ranks.index[separate_ranks.variable.eq(key)].item()+1}")
         for key in ("mental", "physical")
-    ]], 2.22, [4.4, 2.0, 2.0, 3.35], row_height=.54, size=18)
-    textbox(slide, "在同一批人中，把综合分数换成总体健康、心理不佳天数和身体不佳天数。比较其中一项时，另外两项和其他因素保持相同。",
-            .72, 4.35, 11.8, 1.0, 21)
+    ]], 2.2, [3.40, 3.5, 2.8, 2.1], row_height=.59, size=16)
+    textbox(slide, "同一批人、同样的其他十项因素。用总体健康、心理不佳天数、身体不佳天数替换综合分数。",
+            .72, 4.32, 11.8, .85, 20)
+    block = split_ranking.set_index("variable").loc["health_block", "log_likelihood_loss"]
+    takeaway(slide, f"把三项健康指标作为一组一起拿掉，拟合损失为 {block:,.1f}，仍大于拿掉其他任何一项。",
+             6.12, .62)
 
     slide = slide_for(deck, "结论与局限", "同时考虑其他因素后，综合健康的关联最突出")
     textbox(slide, "第 1", .72, 1.84, 3.6, 1.02, 51, BLUE, True)
@@ -601,8 +656,8 @@ def build(folder):
     textbox(slide, "拿掉后，主模型的拟合变差最多。", .73, 4.08, 4.05, .97, 18, MUTED)
     vertical_list(slide, [
         ("具体差距：+6.19 个百分点", "比较健康分数 P75 和 P25，固定其他条件。"),
-        ("加入当前哮喘", "健康分数的概率差只从 6.19 变为 6.05。"),
-        ("拆开心理和身体指标", "同样从 0 天比到 10 天，心理不佳天数的估计差更大。"),
+        ("加入当前哮喘", "按相同的整项排名口径，综合健康仍排第一。"),
+        ("拆开三项健康指标", "心理不佳天数排第一；合看三项，健康这一组仍最突出。"),
     ], 5.13, 1.83, 7.35, 1.21)
     takeaway(slide, "健康和睡眠是同一次自报调查，结果描述样本关联。", 6.13, .64)
 

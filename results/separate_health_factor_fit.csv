@@ -1,0 +1,15 @@
+factor,variable,removed_coefficients,full_log_likelihood,reduced_log_likelihood,log_likelihood_loss
+Three health measures jointly,health_block,6,-179429.204179,-182787.501891,3358.297712
+Poor mental health days,mental,1,-179429.204179,-180937.034107,1507.829928
+Self-rated general health,general,4,-179429.204179,-180032.493940,603.289761
+Age group,age,12,-179429.204179,-179829.377509,400.173330
+Education,education,5,-179429.204179,-179773.144320,343.940141
+Marital status,marital,5,-179429.204179,-179729.866277,300.662097
+Employment,employment,7,-179429.204179,-179691.470042,262.265863
+Children in household,children,3,-179429.204179,-179680.722065,251.517886
+Smoking,smoking,3,-179429.204179,-179595.701278,166.497098
+BMI,bmi,1,-179429.204179,-179543.565168,114.360988
+Poor physical health days,physical,1,-179429.204179,-179512.172765,82.968586
+Recorded sex,sex,1,-179429.204179,-179500.414159,71.209980
+Household income,income,10,-179429.204179,-179474.944139,45.739960
+Exercise in past month,exercise,1,-179429.204179,-179473.768146,44.563966

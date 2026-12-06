@@ -10,12 +10,14 @@ from analysis import BAR_BLUE, BAR_YELLOW, NAMES, ROOT, fit_model, health_pca, l
 import matplotlib.pyplot as plt
 
 
-def compare_factors(data, full_model, factors):
+def compare_factors(data, full_model, factors, combined=None):
     names = full_model.model.exog_names
     rows = []
-    for key in factors:
-        keep = np.array([name != key and not name.startswith(f"C({key})[")
-                         for name in names])
+    groups = {key: (key,) for key in factors}
+    groups.update(combined or {})
+    for key, members in groups.items():
+        keep = np.array([not any(name == member or name.startswith(f"C({member})[")
+                                 for member in members) for name in names])
         removed = int((~keep).sum())
         if not removed:
             raise RuntimeError(f"No model coefficients found for {key}.")
@@ -28,7 +30,7 @@ def compare_factors(data, full_model, factors):
             raise RuntimeError(f"Sample differs after omitting {key}.")
         likelihood_loss = full_model.llf - reduced.llf
         rows.append({
-            "factor": NAMES[key], "variable": key,
+            "factor": NAMES.get(key, key), "variable": key,
             "removed_coefficients": removed,
             "full_log_likelihood": full_model.llf,
             "reduced_log_likelihood": reduced.llf,
