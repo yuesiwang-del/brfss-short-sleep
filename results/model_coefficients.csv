@@ -1,51 +1,51 @@
 ,coefficient,odds_ratio
-Intercept,-1.029168,0.357304
-C(children)[T.1],0.178582,1.195521
-C(children)[T.2],0.214363,1.239073
-C(children)[T.3+],0.349331,1.418118
-C(employment)[T.Out of work <1 year],0.084452,1.088120
-C(employment)[T.Out of work ≥1 year],0.111043,1.117443
-C(employment)[T.Retired],-0.102503,0.902575
-C(employment)[T.Self-employed],0.054330,1.055833
-C(employment)[T.Student],0.022709,1.022969
-C(employment)[T.Unable to work],0.077997,1.081120
-C(employment)[T.Wage employee],0.218459,1.244158
-C(age)[T.25–29],0.137599,1.147515
-C(age)[T.30–34],0.259782,1.296647
-C(age)[T.35–39],0.289468,1.335717
-C(age)[T.40–44],0.226871,1.254668
-C(age)[T.45–49],0.243558,1.275781
-C(age)[T.50–54],0.244244,1.276656
-C(age)[T.55–59],0.193141,1.213054
-C(age)[T.60–64],0.090899,1.095159
-C(age)[T.65–69],-0.001626,0.998376
-C(age)[T.70–74],-0.086630,0.917017
-C(age)[T.75–79],-0.200569,0.818265
-C(age)[T.80+],-0.375122,0.687206
-C(sex)[T.Male],0.083151,1.086706
-C(income)[T.10–<15k],0.073298,1.076051
-C(income)[T.150–<200k],-0.037436,0.963256
-C(income)[T.15–<20k],0.081875,1.085320
-C(income)[T.200k+],-0.090914,0.913096
-C(income)[T.20–<25k],0.097330,1.102224
-C(income)[T.25–<35k],0.080177,1.083478
-C(income)[T.35–<50k],0.082001,1.085457
-C(income)[T.50–<75k],0.062132,1.064103
-C(income)[T.75–<100k],0.028128,1.028527
-C(income)[T.<10k],0.072045,1.074704
-C(education)[T.Grades 1–8],-0.015724,0.984399
-C(education)[T.Grades 9–11],0.194927,1.215222
-C(education)[T.High school diploma or GED],0.224263,1.251400
-C(education)[T.No schooling or kindergarten],0.027341,1.027718
-C(education)[T.Some college or technical school],0.245220,1.277903
-C(marital)[T.Married],-0.249615,0.779101
-C(marital)[T.Never married],-0.060673,0.941131
-C(marital)[T.Separated],0.089877,1.094040
-C(marital)[T.Unmarried couple],-0.237414,0.788665
-C(marital)[T.Widowed],-0.003503,0.996503
-C(exercise)[T.Yes],-0.080398,0.922749
-C(smoking)[T.Current some days],-0.050014,0.951216
-C(smoking)[T.Former],-0.242892,0.784356
-C(smoking)[T.Never],-0.263159,0.768620
-health_pc,0.258872,1.295468
-bmi,0.010165,1.010217
+Intercept,-1.029629,0.357139
+C(children)[T.1],0.178839,1.195829
+C(children)[T.2],0.211989,1.236135
+C(children)[T.3+],0.347435,1.415432
+C(employment)[T.Out of work <1 year],0.085896,1.089693
+C(employment)[T.Out of work ≥1 year],0.108155,1.114221
+C(employment)[T.Retired],-0.102528,0.902553
+C(employment)[T.Self-employed],0.052718,1.054132
+C(employment)[T.Student],0.022566,1.022822
+C(employment)[T.Unable to work],0.079961,1.083245
+C(employment)[T.Wage employee],0.217838,1.243386
+C(age)[T.25–29],0.137957,1.147926
+C(age)[T.30–34],0.261926,1.299430
+C(age)[T.35–39],0.290939,1.337683
+C(age)[T.40–44],0.227056,1.254900
+C(age)[T.45–49],0.243825,1.276121
+C(age)[T.50–54],0.244815,1.277385
+C(age)[T.55–59],0.194121,1.214243
+C(age)[T.60–64],0.089871,1.094033
+C(age)[T.65–69],-0.001132,0.998868
+C(age)[T.70–74],-0.087881,0.915870
+C(age)[T.75–79],-0.201154,0.817786
+C(age)[T.80+],-0.373227,0.688509
+C(sex)[T.Male],0.084388,1.088051
+C(income)[T.10–<15k],0.074362,1.077197
+C(income)[T.150–<200k],-0.038362,0.962364
+C(income)[T.15–<20k],0.078601,1.081773
+C(income)[T.200k+],-0.091358,0.912691
+C(income)[T.20–<25k],0.098173,1.103154
+C(income)[T.25–<35k],0.080467,1.083794
+C(income)[T.35–<50k],0.079771,1.083039
+C(income)[T.50–<75k],0.060663,1.062541
+C(income)[T.75–<100k],0.026137,1.026481
+C(income)[T.<10k],0.068987,1.071423
+C(education)[T.Grades 1–8],-0.016321,0.983812
+C(education)[T.Grades 9–11],0.193216,1.213145
+C(education)[T.High school diploma or GED],0.224360,1.251521
+C(education)[T.No schooling or kindergarten],0.028957,1.029380
+C(education)[T.Some college or technical school],0.246271,1.279246
+C(marital)[T.Married],-0.250659,0.778288
+C(marital)[T.Never married],-0.062518,0.939397
+C(marital)[T.Separated],0.088595,1.092638
+C(marital)[T.Unmarried couple],-0.240187,0.786481
+C(marital)[T.Widowed],-0.004524,0.995486
+C(exercise)[T.Yes],-0.079568,0.923515
+C(smoking)[T.Current some days],-0.050713,0.950552
+C(smoking)[T.Former],-0.241569,0.785395
+C(smoking)[T.Never],-0.260914,0.770347
+health_pc,0.258123,1.294498
+bmi,0.010092,1.010143

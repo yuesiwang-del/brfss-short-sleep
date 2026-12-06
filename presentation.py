@@ -62,6 +62,9 @@ def build():
     rates = pd.read_csv(RESULTS / "sample_group_rates.csv")
     contrasts = pd.read_csv(RESULTS / "adjusted_contrasts.csv")
     best = contrasts.iloc[0]
+    asthma = summary["asthma_sensitivity"]
+    sensitivity = pd.read_csv(RESULTS / "asthma_sensitivity.csv")
+    comparison = sensitivity.loc[sensitivity.variable.eq(best.variable)].iloc[0]
     deck = Presentation()
     deck.slide_width = Inches(13.333)
     deck.slide_height = Inches(7.5)
@@ -80,7 +83,7 @@ def build():
         text(slide, f"{summary[key]:,}", x, 2.12, 3.75, 0.74, 35, TEAL, True)
         text(slide, caption, x, 2.89, 3.75, 0.67, 18)
     text(slide, "Outcome\n<7 hours = 1\n7 hours or more = 0", 0.72, 4.08, 3.75, 2.15, 21)
-    text(slide, "13 original explanatory variables\nThree health measures, children, employment, age, sex, income, education, marital status, exercise, smoking, and BMI.", 4.67, 3.96, 7.8, 2.35, 21)
+    text(slide, "13 original explanatory variables\nThree health measures plus ten demographic and behavioral factors. Valid asthma status is required for the shared sample.", 4.67, 3.96, 7.8, 2.35, 21)
 
     slide = slide_for(deck, "Descriptive results", f"{summary['short_sleep_rate']:.1%} of the analyzed sample reported short sleep")
     picture(slide, "sleep_distribution.png", 0.65, 1.95, 8.2)
@@ -134,6 +137,13 @@ def build():
                 paragraph.font.size = Pt(13)
                 paragraph.font.bold = row_index == 0
                 paragraph.font.color.rgb = WHITE if row_index == 0 else INK
+
+    slide = slide_for(deck, "Supplementary analysis", "Does current asthma change the main result?")
+    text(slide, "Research hypothesis: current asthma is associated with more short sleep.", 0.72, 1.92, 11.85, 0.64, 22)
+    text(slide, f"Both models use the same {summary['analysis_rows']:,} records. The second model adds current asthma as a separate factor.", 0.72, 2.73, 11.85, 0.89, 21)
+    text(slide, f"{asthma['sample_rates']['current']:.1%} vs. {asthma['sample_rates']['no_current']:.1%}\nUnadjusted short-sleep rates with vs. without current asthma", 0.72, 3.94, 5.75, 1.48, 22, TEAL, True)
+    text(slide, f"{asthma['adjusted_difference_pp']:+.1f} percentage points\nEstimated asthma gap after considering the other factors", 6.92, 3.94, 5.6, 1.48, 22, TEAL, True)
+    text(slide, f"{best.factor} had the largest main-model gap: {comparison.difference_pp_primary:+.2f} pp before and {comparison.difference_pp_with_asthma:+.2f} pp after adding asthma.", 0.72, 5.77, 11.85, 0.95, 19, MUTED)
 
     slide = slide_for(deck, "Conclusions and limitations", "Poorer health is associated with more short sleep")
     text(slide, f"PC1 accounts for {pca['explained_variance'][0]:.1%} of variance in the three standardized health measures.", 0.72, 1.98, 11.96, 0.87, 23)

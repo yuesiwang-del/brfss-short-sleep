@@ -35,6 +35,7 @@ NAMES = {
     "exercise": "Exercise in past month",
     "smoking": "Smoking",
     "bmi": "BMI",
+    "asthma": "Current asthma",
 }
 CATEGORIES = {
     "employment": ["Wage employee", "Self-employed", "Out of work ≥1 year",
@@ -65,7 +66,7 @@ def load_source(archive):
             downloaded.replace(archive)
     columns = ["SLEPTIM1", "GENHLTH", "MENTHLTH", "PHYSHLTH", "CHILDREN",
                "EMPLOY1", "_AGEG5YR", "SEXVAR", "INCOME3", "EDUCA", "MARITAL",
-               "EXERANY2", "_SMOKER3", "_BMI5"]
+               "EXERANY2", "_SMOKER3", "_BMI5", "_CASTHM1"]
     with ZipFile(archive) as source, tempfile.TemporaryDirectory() as staging:
         member, = [name for name in source.namelist() if name.strip().upper().endswith(".XPT")]
         transport = Path(staging) / "brfss.xpt"
@@ -91,10 +92,20 @@ def prepare(raw):
     for key, column in fields.items():
         frame[key] = raw[column].map(dict(enumerate(CATEGORIES[key], 1)))
     frame["bmi"] = raw["_BMI5"].where(raw["_BMI5"].between(1200, 9999)) / 100
+    # CDC's derived indicator codes 1 as no current asthma and 2 as current asthma.
+    frame["asthma"] = raw["_CASTHM1"].map({1: 0, 2: 1})
     missing = frame.isna().sum().rename("missing_rows").rename_axis("variable")
-    data = frame.dropna().copy()
+    # Track each exclusion once, in the order used to display the screening.
+    flow = [{"field": "raw", "excluded": 0, "remaining": len(frame)}]
+    eligible = pd.Series(True, index=frame.index)
+    for field in frame:
+        count_before = int(eligible.sum())
+        eligible &= frame[field].notna()
+        remaining = int(eligible.sum())
+        flow.append({"field": field, "excluded": count_before - remaining, "remaining": remaining})
+    data = frame.loc[eligible].copy()
     data["short_sleep"] = (data.sleep_hours < 7).astype(int)
-    return data, missing, int(frame.sleep_hours.notna().sum())
+    return data, missing, pd.DataFrame(flow)
 
 
 def health_pca(data):
@@ -131,9 +142,11 @@ def health_pca(data):
     return report, pd.DataFrame(correlation, columns=HEALTH, index=HEALTH)
 
 
-def fit_model(data, use_index):
+def fit_model(data, use_index, include_asthma=False):
     health_terms = ["health_pc"] if use_index else ["C(general)", "mental", "physical"]
     terms = health_terms + ["C(children)"] + [f"C({name})" for name in CATEGORIES] + ["bmi"]
+    if include_asthma:
+        terms.append("asthma")
     model = smf.logit("short_sleep ~ " + " + ".join(terms), data).fit(disp=False)
     if not model.mle_retvals["converged"] or not np.isfinite(model.params).all():
         raise RuntimeError("Logistic regression did not converge.")
@@ -148,6 +161,9 @@ def fit_model(data, use_index):
         "smoking": ("Never", "Current daily"),
         "bmi": tuple(float(data.bmi.quantile(q)) for q in (0.25, 0.75)),
     }
+    if include_asthma:
+        reference["asthma"] = 0
+        comparisons["asthma"] = (0, 1)
     if use_index:
         comparisons["health_pc"] = tuple(float(data.health_pc.quantile(q)) for q in (0.25, 0.75))
     else:
@@ -194,24 +210,42 @@ def make_charts(data, contrasts, destination):
 def run(archive, destination):
     destination.mkdir(parents=True, exist_ok=True)
     raw = load_source(archive)
-    data, missing, valid_sleep = prepare(raw)
+    data, missing, flow = prepare(raw)
     pca, correlation = health_pca(data)
     contrasts, coefficients, reference, model = fit_model(data, pca["use_index"])
+    expanded, _, _, asthma_model = fit_model(data, pca["use_index"], include_asthma=True)
+    asthma_comparison = expanded.loc[expanded.variable.eq("asthma")].iloc[0]
+    comparison_table = contrasts[["factor", "variable", "baseline", "comparison", "difference_pp"]].merge(
+        expanded[["variable", "difference_pp"]], on="variable", suffixes=("_primary", "_with_asthma"),
+        validate="one_to_one",
+    )
+    asthma_rates = data.groupby("asthma").short_sleep.agg(n="size", rate="mean")
     rates = pd.concat([
         data.groupby(key).short_sleep.agg(n="size", short_sleep_n="sum", short_sleep_rate="mean")
         .reset_index(names="group").assign(variable=key)
         for key in ["children", "employment", "age"]
     ], ignore_index=True)
+    flow.to_csv(destination / "sample_flow.csv", index=False)
+    comparison_table.to_csv(destination / "asthma_sensitivity.csv", index=False, float_format="%.6f")
     missing.to_csv(destination / "missing_values.csv")
     correlation.to_csv(destination / "health_correlations.csv")
     rates.to_csv(destination / "sample_group_rates.csv", index=False, float_format="%.6f")
     contrasts.to_csv(destination / "adjusted_contrasts.csv", index=False, float_format="%.6f")
     coefficients.to_csv(destination / "model_coefficients.csv", float_format="%.6f")
     summary = {
-        "raw_rows": len(raw), "valid_sleep_rows": valid_sleep, "analysis_rows": len(data),
+        "raw_rows": len(raw), "valid_sleep_rows": int(flow.loc[flow.field.eq("sleep_hours"), "remaining"].item()), "analysis_rows": len(data),
         "short_sleep_n": int(data.short_sleep.sum()), "short_sleep_rate": float(data.short_sleep.mean()),
         "pca": pca, "reference_profile": reference,
         "log_likelihood": float(model.llf), "formula": model.model.formula,
+        "asthma_sensitivity": {
+            "rows_excluded_at_asthma_step": int(flow.loc[flow.field.eq("asthma"), "excluded"].item()),
+            "group_sizes": {"no_current": int(asthma_rates.at[0, "n"]),
+                            "current": int(asthma_rates.at[1, "n"])},
+            "sample_rates": {"no_current": float(asthma_rates.at[0, "rate"]),
+                             "current": float(asthma_rates.at[1, "rate"])},
+            "adjusted_difference_pp": float(asthma_comparison.difference_pp),
+            "formula": asthma_model.model.formula,
+        },
     }
     (destination / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
     make_charts(data, contrasts, destination)

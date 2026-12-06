@@ -1,0 +1,12 @@
+factor,variable,baseline,comparison,difference_pp_primary,difference_pp_with_asthma
+Health score (PC1),health_pc,-0.8827966160389691,0.41590291426166165,6.194264,6.051416
+Age group,age,65–69,35–39,5.746505,5.685858
+Smoking,smoking,Never,Current daily,5.097294,5.047765
+Education,education,College graduate,High school diploma or GED,4.346265,4.359426
+Children in household,children,0,2,4.094742,4.072143
+Marital status,marital,Married,Never married,3.613679,3.585401
+Employment,employment,Wage employee,Unable to work,-2.436744,-2.560632
+Recorded sex,sex,Female,Male,1.580389,1.717206
+Exercise in past month,exercise,Yes,No,1.488331,1.486990
+BMI,bmi,24.33,31.93,1.410862,1.334887
+Household income,income,75–<100k,15–<20k,0.957577,0.929333
